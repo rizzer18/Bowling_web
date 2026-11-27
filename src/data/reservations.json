@@ -1,1 +1,86 @@
-[]
+[
+  {
+    "id": "res-2026-12-21-bartos",
+    "date": "2026-12-21",
+    "tema": "all",
+    "slots": ["17:00", "18:00"],
+    "time": "17:00 – 19:00 (2 hodiny)",
+    "fullname": "Lukas Bartos",
+    "telefon": "+420 606 577 067",
+    "email": "bartos.lukas351@gmail.com",
+    "osob": 6,
+    "note": "Rezervaci prosím 17:00-19:00",
+    "source": "web",
+    "createdAt": "2026-11-25T14:00:00.000Z"
+  },
+  {
+    "id": "res-2026-12-12-chmelik",
+    "date": "2026-12-12",
+    "tema": "all",
+    "slots": ["18:00"],
+    "time": "18:00 – 19:00 (1 hodina)",
+    "fullname": "Jan Chmelík",
+    "telefon": "+420 604 703 263",
+    "email": "janchmelik432@gmail.com",
+    "osob": 7,
+    "note": "18:00",
+    "source": "web",
+    "createdAt": "2026-11-26T12:00:00.000Z"
+  },
+  {
+    "id": "res-2026-12-12-valenta",
+    "date": "2026-12-12",
+    "tema": "Rezervace bowling",
+    "slots": [],
+    "time": "Čas k upřesnění telefonicky",
+    "fullname": "Michal Valenta",
+    "telefon": "+420 703 332 682",
+    "email": "michalvalenta2003@seznam.cz",
+    "osob": 11,
+    "note": "Dobrý den poprosím jednu bowlingovou dráhu a jeden stůl pro 7 + cca 4 lidí. Dejte mi prosím vědět co nejdříve abych věděl jestli máte volno nebo tak. Děkuji",
+    "source": "web",
+    "createdAt": "2026-11-24T16:30:00.000Z"
+  },
+  {
+    "id": "res-2026-11-28-marusakova",
+    "date": "2026-11-28",
+    "tema": "all",
+    "slots": ["17:00", "18:00"],
+    "time": "17:00 – 19:00 (2 hodiny)",
+    "fullname": "Veronika Marušáková",
+    "telefon": "+420 774 273 661",
+    "email": "vveronika.marusakova@gmail.com",
+    "osob": 12,
+    "note": "17:00-19:00",
+    "source": "web",
+    "createdAt": "2026-11-23T15:00:00.000Z"
+  },
+  {
+    "id": "res-2026-11-21-herynek",
+    "date": "2026-11-21",
+    "tema": "all",
+    "slots": ["19:00", "20:00"],
+    "time": "19:00 – 21:00 (2 hodiny)",
+    "fullname": "Petr Herynek",
+    "telefon": "+420 725 391 800",
+    "email": "pherynek081@gmail.com",
+    "osob": 1,
+    "note": "Dobrý den bylo by možné zaplatit přes Slevomat ? Za benefirni kartu up nebo to jde přímo u vás zaplatit benefitama ? A máte volnou dráhu od 19-21",
+    "source": "web",
+    "createdAt": "2026-11-19T18:00:00.000Z"
+  },
+  {
+    "id": "res-2026-11-14-brozova",
+    "date": "2026-11-14",
+    "tema": "all",
+    "slots": ["17:00", "18:00", "19:00", "20:00"],
+    "time": "17:00 – 21:00",
+    "fullname": "Lenka Brožová",
+    "telefon": "+420 736 784 174",
+    "email": "lenkabrozova@gmail.com",
+    "osob": 4,
+    "note": "",
+    "source": "web",
+    "createdAt": "2026-11-12T13:00:00.000Z"
+  }
+]

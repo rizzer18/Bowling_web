@@ -8,6 +8,13 @@ export interface StoredReservation {
   date: string; // YYYY-MM-DD
   tema: string;
   slots: string[]; // e.g. ["18:00", "19:00"]
+  time?: string;
+  fullname?: string;
+  telefon?: string;
+  email?: string;
+  osob?: number;
+  note?: string;
+  source?: "web" | "admin";
   createdAt: string;
 }
 
@@ -22,13 +29,12 @@ export const ALL_DAILY_SLOTS = [
   "22:00",
 ] as const;
 
-const REDIS_KEY = "bowling_sv:reservations:v2";
-const TMP_FILE_PATH = path.join(os.tmpdir(), "bowling-sv-reservations-v2.json");
+const REDIS_KEY = "bowling_sv:reservations:v4";
+const TMP_FILE_PATH = path.join(os.tmpdir(), "bowling-sv-reservations-v4.json");
 const DEV_FILE_PATH = path.join(process.cwd(), "src", "data", "reservations.json");
 
 declare global {
-  // Shared across warm invocations of the same Vercel Serverless Function
-  var __bowlingReservationsCacheV2: StoredReservation[] | undefined;
+  var __bowlingReservationsCacheV4: StoredReservation[] | undefined;
 }
 
 function getKvConfig(): { url: string; token: string } | null {
@@ -57,7 +63,6 @@ async function readFromKv(kv: {
     if (!res.ok) return null;
     const body = (await res.json()) as { result?: string | null };
     if (!body.result) {
-      // First run on fresh KV database: initialize with bundled seed data
       const initial = seedReservations as unknown as StoredReservation[];
       await writeToKv(kv, initial);
       return initial;
@@ -89,29 +94,49 @@ async function writeToKv(
   }
 }
 
+async function persistReservationsList(updated: StoredReservation[]): Promise<void> {
+  globalThis.__bowlingReservationsCacheV4 = updated;
+
+  const kv = getKvConfig();
+  if (kv) {
+    await writeToKv(kv, updated);
+  }
+
+  try {
+    fs.writeFileSync(TMP_FILE_PATH, JSON.stringify(updated, null, 2), "utf-8");
+  } catch {
+    // Ignore /tmp write error
+  }
+
+  if (process.env.NODE_ENV === "development") {
+    try {
+      fs.writeFileSync(DEV_FILE_PATH, JSON.stringify(updated, null, 2), "utf-8");
+    } catch {
+      // Ignore dev write error
+    }
+  }
+}
+
 export async function readStoredReservations(): Promise<StoredReservation[]> {
-  // 1. Primary: Vercel KV / Upstash Redis (persistent across all Vercel instances & cold starts)
   const kv = getKvConfig();
   if (kv) {
     const kvData = await readFromKv(kv);
     if (kvData) {
-      globalThis.__bowlingReservationsCacheV2 = kvData;
+      globalThis.__bowlingReservationsCacheV4 = kvData;
       return kvData;
     }
   }
 
-  // 2. Warm serverless container memory cache
-  if (globalThis.__bowlingReservationsCacheV2) {
-    return globalThis.__bowlingReservationsCacheV2;
+  if (globalThis.__bowlingReservationsCacheV4) {
+    return globalThis.__bowlingReservationsCacheV4;
   }
 
-  // 3. Writable OS /tmp storage (works on Vercel Linux /tmp within warm container lifecycle)
   try {
     if (fs.existsSync(TMP_FILE_PATH)) {
       const raw = fs.readFileSync(TMP_FILE_PATH, "utf-8");
       const parsed = JSON.parse(raw);
       if (Array.isArray(parsed)) {
-        globalThis.__bowlingReservationsCacheV2 = parsed;
+        globalThis.__bowlingReservationsCacheV4 = parsed;
         return parsed;
       }
     }
@@ -119,14 +144,13 @@ export async function readStoredReservations(): Promise<StoredReservation[]> {
     // Ignore /tmp read error
   }
 
-  // 4. Local dev JSON or statically bundled seed data (never fails on read-only Vercel /var/task)
   if (process.env.NODE_ENV === "development") {
     try {
       if (fs.existsSync(DEV_FILE_PATH)) {
         const raw = fs.readFileSync(DEV_FILE_PATH, "utf-8");
         const parsed = JSON.parse(raw);
         if (Array.isArray(parsed)) {
-          globalThis.__bowlingReservationsCacheV2 = parsed;
+          globalThis.__bowlingReservationsCacheV4 = parsed;
           return parsed;
         }
       }
@@ -136,14 +160,10 @@ export async function readStoredReservations(): Promise<StoredReservation[]> {
   }
 
   const fallback = [...(seedReservations as unknown as StoredReservation[])];
-  globalThis.__bowlingReservationsCacheV2 = fallback;
+  globalThis.__bowlingReservationsCacheV4 = fallback;
   return fallback;
 }
 
-/**
- * Returns current date (YYYY-MM-DD) and hour (0-23) in Czechia (Europe/Prague),
- * independent of Vercel server UTC timezone.
- */
 export function getPragueNow(): { todayIso: string; currentHour: number } {
   const now = new Date();
   const parts = new Intl.DateTimeFormat("en-GB", {
@@ -170,8 +190,7 @@ export function getPragueNow(): { todayIso: string; currentHour: number } {
 export function isExtendedWeekendDay(dateStr: string): boolean {
   const [y, m, d] = dateStr.split("-").map(Number);
   if (!y || !m || !d) return false;
-  // Use UTC calendar math so server timezone never shifts the weekday
-  const day = new Date(Date.UTC(y, m - 1, d)).getUTCDay(); // 0 = Sun, 5 = Fri, 6 = Sat
+  const day = new Date(Date.UTC(y, m - 1, d)).getUTCDay();
   return day === 5 || day === 6 || day === 0;
 }
 
@@ -186,7 +205,11 @@ export function getOpenSlotsForDate(dateStr: string): string[] {
 
 export async function getAvailabilityForDate(dateStr: string, tema: string) {
   const all = await readStoredReservations();
-  const matching = all.filter((r) => r.date === dateStr && r.tema === tema);
+  const matching = all.filter(
+    (r) =>
+      r.date === dateStr &&
+      (r.tema === "all" || tema === "all" || r.tema === tema)
+  );
   const occupiedSlots = new Set<string>();
   for (const item of matching) {
     for (const s of item.slots) {
@@ -248,6 +271,13 @@ export async function addReservation(entry: {
   date: string;
   tema: string;
   slots: string[];
+  time?: string;
+  fullname?: string;
+  telefon?: string;
+  email?: string;
+  osob?: number;
+  note?: string;
+  source?: "web" | "admin";
 }): Promise<StoredReservation> {
   const current = await readStoredReservations();
   const record: StoredReservation = {
@@ -255,38 +285,27 @@ export async function addReservation(entry: {
     date: entry.date,
     tema: entry.tema,
     slots: entry.slots,
+    time: entry.time,
+    fullname: entry.fullname,
+    telefon: entry.telefon,
+    email: entry.email,
+    osob: entry.osob,
+    note: entry.note,
+    source: entry.source || "web",
     createdAt: new Date().toISOString(),
   };
 
-  // Prune old reservations older than 7 days ago to keep KV/memory compact
-  const { todayIso } = getPragueNow();
-  const updated = [
-    ...current.filter((item) => item.date >= todayIso),
-    record,
-  ];
-
-  globalThis.__bowlingReservationsCacheV2 = updated;
-
-  const kv = getKvConfig();
-  if (kv) {
-    await writeToKv(kv, updated);
-  }
-
-  // Always write to OS /tmp (writable on Vercel Serverless Linux)
-  try {
-    fs.writeFileSync(TMP_FILE_PATH, JSON.stringify(updated, null, 2), "utf-8");
-  } catch {
-    // Ignore /tmp errors
-  }
-
-  // Only write to src/data/reservations.json during local development
-  if (process.env.NODE_ENV === "development") {
-    try {
-      fs.writeFileSync(DEV_FILE_PATH, JSON.stringify(updated, null, 2), "utf-8");
-    } catch {
-      // Ignore write errors
-    }
-  }
-
+  const updated = [record, ...current];
+  await persistReservationsList(updated);
   return record;
+}
+
+export async function deleteReservationById(id: string): Promise<boolean> {
+  const current = await readStoredReservations();
+  const filtered = current.filter((item) => item.id !== id);
+  if (filtered.length === current.length) {
+    return false;
+  }
+  await persistReservationsList(filtered);
+  return true;
 }

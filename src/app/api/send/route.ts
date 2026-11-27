@@ -1,9 +1,13 @@
 import { transport } from "@/components/modemailer/nodemailer";
 import { MailSend } from "@/interfaces/mailSend";
+import { isAdminAuthenticated } from "@/lib/adminAuth";
 import {
   addReservation,
   areSlotsAvailable,
+  deleteReservationById,
   getAvailabilityForDate,
+  getPragueNow,
+  readStoredReservations,
 } from "@/lib/reservations";
 import { NextResponse } from "next/server";
 
@@ -12,6 +16,26 @@ export const dynamic = "force-dynamic";
 
 export async function GET(req: Request) {
   const { searchParams } = new URL(req.url);
+
+  // Protected Admin List Endpoint (never accessible without signed HttpOnly cookie)
+  if (searchParams.get("admin") === "1") {
+    const isAdmin = await isAdminAuthenticated();
+    if (!isAdmin) {
+      return NextResponse.json({ message: "Neautorizovaný přístup" }, { status: 401 });
+    }
+    const reservations = await readStoredReservations();
+    const { todayIso } = getPragueNow();
+    return NextResponse.json(
+      { reservations, todayIso },
+      {
+        headers: {
+          "Cache-Control": "no-store, no-cache, must-revalidate, max-age=0",
+        },
+      }
+    );
+  }
+
+  // Public Availability Endpoint (returns ONLY anonymized slot statuses)
   const date = searchParams.get("date");
   const tema = searchParams.get("tema") || "Rezervace bowling";
 
@@ -30,7 +54,46 @@ export async function GET(req: Request) {
 
 export async function POST(req: Request) {
   try {
-    const data: MailSend = await req.json();
+    const body = await req.json();
+
+    // Protected Admin Manual Reservation Creation
+    if (body.adminCreate === true) {
+      const isAdmin = await isAdminAuthenticated();
+      if (!isAdmin) {
+        return NextResponse.json({ message: "Neautorizovaný přístup" }, { status: 401 });
+      }
+
+      if (
+        !body.date ||
+        !body.tema ||
+        !Array.isArray(body.slots) ||
+        body.slots.length === 0 ||
+        !body.fullname
+      ) {
+        return NextResponse.json(
+          { message: "Vyplňte datum, jméno/popis a vyberte alespoň jeden čas." },
+          { status: 400 }
+        );
+      }
+
+      const record = await addReservation({
+        date: String(body.date),
+        tema: String(body.tema),
+        slots: [...body.slots].sort(),
+        time: String(body.time || body.slots.join(", ")),
+        fullname: String(body.fullname),
+        telefon: body.telefon ? String(body.telefon) : "",
+        email: body.email ? String(body.email) : "",
+        osob: Number(body.osob) || 1,
+        note: body.note ? String(body.note) : "",
+        source: "admin",
+      });
+
+      return NextResponse.json({ reservation: record, status: 200 });
+    }
+
+    // Public Customer Reservation Submission
+    const data: MailSend = body;
 
     if (
       !data.date ||
@@ -91,6 +154,13 @@ export async function POST(req: Request) {
       date: data.date,
       tema: data.tema,
       slots: data.slots,
+      time: data.time,
+      fullname: data.fullname,
+      telefon: data.telefon,
+      email: data.email,
+      osob: data.osob,
+      note: data.Poznamka || "",
+      source: "web",
     });
 
     return NextResponse.json({
@@ -104,4 +174,24 @@ export async function POST(req: Request) {
       { status: 500 }
     );
   }
+}
+
+export async function DELETE(req: Request) {
+  const isAdmin = await isAdminAuthenticated();
+  if (!isAdmin) {
+    return NextResponse.json({ message: "Neautorizovaný přístup" }, { status: 401 });
+  }
+
+  const { searchParams } = new URL(req.url);
+  const id = searchParams.get("id");
+  if (!id) {
+    return NextResponse.json({ message: "Chybí ID rezervace" }, { status: 400 });
+  }
+
+  const deleted = await deleteReservationById(id);
+  if (!deleted) {
+    return NextResponse.json({ message: "Rezervace nebyla nalezena" }, { status: 404 });
+  }
+
+  return NextResponse.json({ deleted: true });
 }
