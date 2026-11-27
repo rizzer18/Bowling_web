@@ -22,13 +22,13 @@ export const ALL_DAILY_SLOTS = [
   "22:00",
 ] as const;
 
-const REDIS_KEY = "bowling_sv:reservations:v1";
-const TMP_FILE_PATH = path.join(os.tmpdir(), "bowling-sv-reservations-v1.json");
+const REDIS_KEY = "bowling_sv:reservations:v2";
+const TMP_FILE_PATH = path.join(os.tmpdir(), "bowling-sv-reservations-v2.json");
 const DEV_FILE_PATH = path.join(process.cwd(), "src", "data", "reservations.json");
 
 declare global {
   // Shared across warm invocations of the same Vercel Serverless Function
-  var __bowlingReservationsCache: StoredReservation[] | undefined;
+  var __bowlingReservationsCacheV2: StoredReservation[] | undefined;
 }
 
 function getKvConfig(): { url: string; token: string } | null {
@@ -58,7 +58,7 @@ async function readFromKv(kv: {
     const body = (await res.json()) as { result?: string | null };
     if (!body.result) {
       // First run on fresh KV database: initialize with bundled seed data
-      const initial = seedReservations as StoredReservation[];
+      const initial = seedReservations as unknown as StoredReservation[];
       await writeToKv(kv, initial);
       return initial;
     }
@@ -95,14 +95,14 @@ export async function readStoredReservations(): Promise<StoredReservation[]> {
   if (kv) {
     const kvData = await readFromKv(kv);
     if (kvData) {
-      globalThis.__bowlingReservationsCache = kvData;
+      globalThis.__bowlingReservationsCacheV2 = kvData;
       return kvData;
     }
   }
 
   // 2. Warm serverless container memory cache
-  if (globalThis.__bowlingReservationsCache) {
-    return globalThis.__bowlingReservationsCache;
+  if (globalThis.__bowlingReservationsCacheV2) {
+    return globalThis.__bowlingReservationsCacheV2;
   }
 
   // 3. Writable OS /tmp storage (works on Vercel Linux /tmp within warm container lifecycle)
@@ -111,7 +111,7 @@ export async function readStoredReservations(): Promise<StoredReservation[]> {
       const raw = fs.readFileSync(TMP_FILE_PATH, "utf-8");
       const parsed = JSON.parse(raw);
       if (Array.isArray(parsed)) {
-        globalThis.__bowlingReservationsCache = parsed;
+        globalThis.__bowlingReservationsCacheV2 = parsed;
         return parsed;
       }
     }
@@ -126,7 +126,7 @@ export async function readStoredReservations(): Promise<StoredReservation[]> {
         const raw = fs.readFileSync(DEV_FILE_PATH, "utf-8");
         const parsed = JSON.parse(raw);
         if (Array.isArray(parsed)) {
-          globalThis.__bowlingReservationsCache = parsed;
+          globalThis.__bowlingReservationsCacheV2 = parsed;
           return parsed;
         }
       }
@@ -135,8 +135,8 @@ export async function readStoredReservations(): Promise<StoredReservation[]> {
     }
   }
 
-  const fallback = [...(seedReservations as StoredReservation[])];
-  globalThis.__bowlingReservationsCache = fallback;
+  const fallback = [...(seedReservations as unknown as StoredReservation[])];
+  globalThis.__bowlingReservationsCacheV2 = fallback;
   return fallback;
 }
 
@@ -265,7 +265,7 @@ export async function addReservation(entry: {
     record,
   ];
 
-  globalThis.__bowlingReservationsCache = updated;
+  globalThis.__bowlingReservationsCacheV2 = updated;
 
   const kv = getKvConfig();
   if (kv) {

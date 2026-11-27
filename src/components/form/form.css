@@ -353,20 +353,14 @@
 
 /* Occupied / Closed / Past Monochrome States */
 .slot-tile.status-occupied {
-  background: repeating-linear-gradient(
-    -45deg,
-    rgba(255, 255, 255, 0.015),
-    rgba(255, 255, 255, 0.015) 6px,
-    rgba(255, 255, 255, 0.035) 6px,
-    rgba(255, 255, 255, 0.035) 12px
-  );
+  background: rgba(255, 255, 255, 0.015);
   border-color: rgba(255, 255, 255, 0.05);
   color: var(--text-faint);
   cursor: not-allowed;
+  opacity: 0.5;
 }
 
 .slot-tile.status-occupied .slot-time {
-  text-decoration: line-through;
   color: var(--text-muted);
 }
 
