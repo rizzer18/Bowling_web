@@ -1,51 +1,102 @@
+.gdpr-wrapper {
+  min-height: 100vh;
+  background-color: var(--bg-main);
+  padding: 60px 20px;
+}
 
-.containerAAA {
-    position: relative;
-    max-width: 768px;
-    margin: 0 auto;
-    background-color: white;
-    color: black;
-    padding: 24px;
-    border-radius: 8px;
-    box-shadow: 0 4px 6px rgba(0, 0, 0, 0.1);
+.gdpr-card {
+  max-width: 780px;
+  margin: 0 auto;
+  background: #111114;
+  border: 1px solid var(--border-glass);
+  border-radius: 24px;
+  padding: 48px;
+  box-shadow: var(--shadow-elevated);
 }
-.CLoseChandler{
-    position: absolute;
-    top: 30px;
-    right: 50px;
-    color: rgb(0, 0, 48);
-    font-size: 25px;
+
+.gdpr-topbar {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 16px;
+  flex-wrap: wrap;
+  padding-bottom: 24px;
+  margin-bottom: 32px;
+  border-bottom: 1px solid var(--border-subtle);
 }
-.backgroundAAA{
-    position: fixed;
-    z-index: -20;
-    width: 100%;
-    height: 100vh;
-    background-color: black;
-    top: 0;
-    left: 0;
+
+.gdpr-eyebrow {
+  font-family: var(--font-tabular);
+  font-size: 11px;
+  letter-spacing: 0.16em;
+  color: var(--text-muted);
 }
-.A1 {
-    font-size: 24px;
-    font-weight: bold;
-    margin-bottom: 16px;
+
+.gdpr-back-btn {
+  display: inline-flex;
+  align-items: center;
+  padding: 8px 16px;
+  border-radius: var(--radius-pill);
+  background: rgba(255, 255, 255, 0.05);
+  border: 1px solid var(--border-glass);
+  font-size: 13.5px;
+  font-weight: 500;
+  color: var(--text-main);
+  transition: background-color 0.2s var(--ease-smooth), border-color 0.2s var(--ease-smooth);
 }
-.A2 {
-    font-size: 20px;
-    font-weight: 600;
-    margin-top: 24px;
+
+.gdpr-back-btn:hover {
+  background: rgba(255, 255, 255, 0.1);
+  border-color: var(--border-hover);
 }
-.A3 {
-    margin-top: 8px;
+
+.gdpr-title {
+  font-size: clamp(26px, 4vw, 34px);
+  font-weight: 600;
+  color: var(--text-main);
+  margin-bottom: 32px;
 }
-.FF {
-    margin-top: 8px;
-    padding-left: 20px;
-    list-style-type: disc;
+
+.gdpr-section {
+  margin-bottom: 28px;
 }
-.FF li {
-    margin-bottom: 4px;
+
+.gdpr-section h2 {
+  font-size: 17px;
+  font-weight: 600;
+  color: var(--text-main);
+  margin-bottom: 10px;
 }
-strong {
-    font-weight: bold;
+
+.gdpr-section p {
+  font-size: 15px;
+  color: var(--text-sub);
+  margin-bottom: 8px;
+  line-height: 1.65;
+}
+
+.gdpr-section ul {
+  margin: 8px 0 12px;
+  padding-left: 20px;
+  color: var(--text-sub);
+  font-size: 15px;
+}
+
+.gdpr-section li {
+  margin-bottom: 4px;
+}
+
+.gdpr-section strong {
+  color: var(--text-main);
+  font-weight: 600;
+}
+
+@media (max-width: 640px) {
+  .gdpr-wrapper {
+    padding: 24px 14px;
+  }
+
+  .gdpr-card {
+    padding: 28px 20px;
+  }
 }

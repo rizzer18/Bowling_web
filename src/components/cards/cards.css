@@ -1,10 +1,8 @@
 .cards-grid {
   display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(320px, 1fr));
-  gap: 30px;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 24px;
   width: 100%;
-  max-width: 1200px;
-  margin: 0 auto;
 }
 
 .offering-card {
@@ -13,96 +11,118 @@
   padding: 32px 28px;
   position: relative;
   overflow: hidden;
-  border-radius: 24px;
+  border-radius: 22px;
+  cursor: pointer;
 }
 
 .offering-card::before {
   content: "";
   position: absolute;
   top: 0;
-  left: 0;
-  right: 0;
-  height: 3px;
-  background: var(--primary-gradient);
-  opacity: 0.8;
+  left: 15%;
+  right: 15%;
+  height: 1px;
+  background: linear-gradient(
+    90deg,
+    transparent,
+    rgba(255, 255, 255, 0.24),
+    transparent
+  );
 }
 
 .offering-card-header {
   display: flex;
   justify-content: space-between;
   align-items: center;
-  margin-bottom: 24px;
+  gap: 12px;
+  margin-bottom: 28px;
 }
 
 .offering-icon-box {
-  width: 64px;
-  height: 64px;
-  border-radius: 18px;
-  background: rgba(0, 229, 255, 0.1);
-  border: 1px solid rgba(0, 229, 255, 0.25);
+  width: 48px;
+  height: 48px;
+  border-radius: 14px;
+  background: rgba(255, 255, 255, 0.04);
+  border: 1px solid var(--border-glass);
   display: flex;
   align-items: center;
   justify-content: center;
-  transition: all 0.3s ease;
+  color: var(--text-main);
+  transition: background-color 0.25s var(--ease-smooth), border-color 0.25s var(--ease-smooth);
 }
 
 .offering-card:hover .offering-icon-box {
-  transform: scale(1.08) rotate(4deg);
-  background: rgba(0, 229, 255, 0.2);
-  box-shadow: var(--shadow-glow-cyan);
+  background: rgba(255, 255, 255, 0.09);
+  border-color: var(--border-hover);
 }
 
 .offering-badge {
-  font-family: var(--font-heading);
-  font-size: 12px;
-  font-weight: 700;
-  letter-spacing: 0.5px;
-  color: var(--primary-cyan);
-  background: rgba(0, 229, 255, 0.08);
-  border: 1px solid rgba(0, 229, 255, 0.2);
-  padding: 4px 14px;
-  border-radius: 20px;
+  font-family: var(--font-tabular);
+  font-size: 11.5px;
+  font-weight: 500;
+  color: var(--text-sub);
+  background: rgba(255, 255, 255, 0.03);
+  border: 1px solid var(--border-subtle);
+  padding: 5px 12px;
+  border-radius: var(--radius-pill);
 }
 
 .offering-title {
-  font-size: 22px;
-  font-weight: 800;
-  color: #ffffff;
-  margin-bottom: 12px;
+  font-size: 21px;
+  font-weight: 600;
+  color: var(--text-main);
+  margin-bottom: 10px;
 }
 
 .offering-text {
-  font-size: 15.5px;
-  font-weight: 500;
-  color: #cbd5e1;
+  font-size: 14.5px;
+  color: var(--text-sub);
   line-height: 1.65;
-  margin-bottom: 24px;
+  margin-bottom: 28px;
   flex: 1;
 }
 
 .offering-footer {
   display: flex;
+  justify-content: space-between;
   align-items: center;
+  padding-top: 18px;
+  border-top: 1px solid var(--border-subtle);
 }
 
-.offering-link,
 .offering-link-btn {
   font-family: var(--font-heading);
-  font-size: 15px;
-  font-weight: 700;
-  color: var(--primary-cyan);
+  font-size: 14px;
+  font-weight: 600;
+  color: var(--text-main);
   background: none;
   border: none;
   padding: 0;
   cursor: pointer;
-  transition: all 0.2s ease;
   display: inline-flex;
   align-items: center;
+  gap: 7px;
+  transition: opacity 0.2s var(--ease-smooth);
 }
 
-.offering-card:hover .offering-link,
-.offering-card:hover .offering-link-btn {
-  color: #ffffff;
-  transform: translateX(6px);
+.offering-link-btn svg {
+  transition: transform 0.22s var(--ease-smooth);
 }
-
+
+.offering-card:hover .offering-link-btn svg {
+  transform: translateX(4px);
+}
+
+.offering-index {
+  font-family: var(--font-tabular);
+  font-size: 12px;
+  color: var(--text-faint);
+}
+
+@media (max-width: 1024px) {
+  .cards-grid {
+    grid-template-columns: 1fr;
+    max-width: 620px;
+    margin: 0 auto;
+  }
+}

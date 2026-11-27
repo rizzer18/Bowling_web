@@ -2,22 +2,28 @@ import { MenuInterface } from "@/interfaces/menu";
 
 export const data: MenuInterface[] = [
   {
-    name: "Galerie",
-    path: "Cena",
-    id: "#jakto"
+    name: "O klubu",
+    path: "O klubu",
+    id: "#oklubu",
   },
   {
-    name: "Cena",
-    path: "Contact",
-    id: "#cenni"
+    name: "Ceník",
+    path: "Cena",
+    id: "#cenni",
+  },
+  {
+    name: "Galerie",
+    path: "Galerie",
+    id: "#jakto",
+  },
+  {
+    name: "Otevírací doba",
+    path: "Otevírací doba",
+    id: "#oter",
   },
   {
     name: "Kontakt",
-    path: "Otevírací doba",
-    id: "#AAA"
-  },  {
-    name: "Otevírací doba",
-    path: "Galerie",
-    id: "#oter"
+    path: "Contact",
+    id: "#AAA",
   },
 ];

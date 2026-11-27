@@ -69,13 +69,19 @@ const data: GalleryPhoto[] = [
   {
     path: "/IMG-20250111-WA0030.jpeg",
     index: 9,
-    title: "Stolní tenis / Ping-pong",
+    title: "Stolní tenis",
     category: "Zábava",
   },
   {
     path: "/IMG-20250111-WA0032.jpeg",
     index: 10,
     title: "Pohled na dráhy",
+    category: "Bowling",
+  },
+  {
+    path: "/5215587291475152473_120.jpg",
+    index: 11,
+    title: "Večerní atmosféra v klubu",
     category: "Bowling",
   },
 ];
@@ -87,13 +93,13 @@ export function DrowImages() {
   const [valueIndex, setValueIndex] = useState<number>(0);
   const [activeCategory, setActiveCategory] = useState<string>("Vše");
 
-  function Select(index: number) {
-    setVisible(!visible);
+  function openSlider(index: number) {
     setValueIndex(index);
+    setVisible(true);
   }
 
-  function SelectClose() {
-    setVisible(!visible);
+  function closeSlider() {
+    setVisible(false);
   }
 
   const filteredData =
@@ -103,22 +109,31 @@ export function DrowImages() {
 
   return (
     <div className="gallery-container">
-      {/* Category Filter Tabs */}
-      <div className="gallery-filter-tabs">
-        {categories.map((cat) => (
-          <button
-            key={cat}
-            className={`gallery-filter-btn ${activeCategory === cat ? "active" : ""}`}
-            onClick={() => setActiveCategory(cat)}
-          >
-            {cat === "Vše" && "🖼️ "}
-            {cat === "Bowling" && "🎳 "}
-            {cat === "Prostory" && "🏛️ "}
-            {cat === "Zábava" && "🏓 "}
-            {cat === "Bar" && "🍹 "}
-            {cat}
-          </button>
-        ))}
+      {/* Segmented Monochrome Filter Tabs */}
+      <div className="gallery-filter-wrap">
+        <div className="gallery-filter-tabs" role="tablist">
+          {categories.map((cat) => {
+            const count =
+              cat === "Vše"
+                ? data.length
+                : data.filter((d) => d.category === cat).length;
+            return (
+              <button
+                key={cat}
+                type="button"
+                role="tab"
+                aria-selected={activeCategory === cat}
+                className={`gallery-filter-btn ${
+                  activeCategory === cat ? "active" : ""
+                }`}
+                onClick={() => setActiveCategory(cat)}
+              >
+                <span>{cat}</span>
+                <span className="filter-count">{count}</span>
+              </button>
+            );
+          })}
+        </div>
       </div>
 
       {/* Lightbox Slider */}
@@ -127,23 +142,27 @@ export function DrowImages() {
           data={data}
           index={valueIndex}
           visible={visible}
-          slider={SelectClose}
+          slider={closeSlider}
         />
       )}
 
       {/* Bento Grid */}
-      <div className={`bento-gallery-grid ${activeCategory === "Vše" ? "is-bento" : ""}`}>
+      <div
+        className={`bento-gallery-grid ${
+          activeCategory === "Vše" ? "is-bento" : ""
+        }`}
+      >
         {filteredData.map((e) => (
           <div
             key={e.path}
-            onClick={() => Select(e.index)}
+            onClick={() => openSlider(e.index)}
             className="gallery-item"
           >
             <Image
               className="building-image"
               src={e.path}
-              width={500}
-              height={400}
+              width={640}
+              height={480}
               alt={e.title}
             />
 
@@ -151,7 +170,11 @@ export function DrowImages() {
               <span className="gallery-badge">{e.category}</span>
               <div className="gallery-item-footer">
                 <span className="gallery-item-title">{e.title}</span>
-                <div className="gallery-zoom-icon">🔍</div>
+                <div className="gallery-zoom-icon" aria-hidden="true">
+                  <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8">
+                    <path d="M15 3h6v6M9 21H3v-6M21 3l-7 7M3 21l7-7" strokeLinecap="round" strokeLinejoin="round" />
+                  </svg>
+                </div>
               </div>
             </div>
           </div>

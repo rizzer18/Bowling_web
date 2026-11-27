@@ -1,68 +1,51 @@
 .ambient-background {
   position: fixed;
-  top: 0;
-  left: 0;
-  width: 100vw;
-  height: 100vh;
+  inset: 0;
   z-index: -1;
   pointer-events: none;
   overflow: hidden;
+  background-color: var(--bg-main);
 }
 
-.glow-sphere {
+.tonal-spotlight {
   position: absolute;
-  border-radius: 50%;
-  filter: blur(140px);
-  opacity: 0.25;
-  animation: floatSphere 20s infinite ease-in-out alternate;
+  pointer-events: none;
 }
 
-.glow-cyan {
-  width: 600px;
-  height: 600px;
-  background: #00e5ff;
-  top: -200px;
-  right: -150px;
-  animation-duration: 22s;
+.tonal-top {
+  top: -22vh;
+  left: 50%;
+  transform: translateX(-50%);
+  width: 110vw;
+  height: 75vh;
+  background: radial-gradient(
+    ellipse 62% 55% at 50% 25%,
+    rgba(255, 255, 255, 0.065) 0%,
+    rgba(255, 255, 255, 0.02) 48%,
+    transparent 75%
+  );
 }
 
-.glow-emerald {
-  width: 650px;
-  height: 650px;
-  background: #3b82f6;
-  bottom: -250px;
-  left: -200px;
-  animation-duration: 26s;
-}
-
-.glow-purple {
-  width: 500px;
-  height: 500px;
-  background: #6366f1;
-  top: 35%;
-  left: 25%;
-  animation-duration: 24s;
-  opacity: 0.15;
+.tonal-mid {
+  top: 40vh;
+  left: 50%;
+  transform: translateX(-50%);
+  width: 100vw;
+  height: 70vh;
+  background: radial-gradient(
+    ellipse 55% 45% at 80% 45%,
+    rgba(255, 255, 255, 0.028) 0%,
+    transparent 70%
+  );
 }
 
 .bg-grid-overlay {
   position: absolute;
   inset: 0;
-  background-image: linear-gradient(rgba(255, 255, 255, 0.02) 1px, transparent 1px),
-                    linear-gradient(90deg, rgba(255, 255, 255, 0.02) 1px, transparent 1px);
-  background-size: 80px 80px;
-  opacity: 0.6;
+  background-image:
+    linear-gradient(rgba(255, 255, 255, 0.024) 1px, transparent 1px),
+    linear-gradient(90deg, rgba(255, 255, 255, 0.024) 1px, transparent 1px);
+  background-size: 72px 72px;
+  mask-image: radial-gradient(ellipse 75% 55% at 50% 18%, #000 15%, transparent 90%);
+  -webkit-mask-image: radial-gradient(ellipse 75% 55% at 50% 18%, #000 15%, transparent 90%);
 }
-
-@keyframes floatSphere {
-  0% {
-    transform: translate(0, 0) scale(1);
-  }
-  50% {
-    transform: translate(50px, 30px) scale(1.08);
-  }
-  100% {
-    transform: translate(-30px, -40px) scale(0.96);
-  }
-}
-

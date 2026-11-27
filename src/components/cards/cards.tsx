@@ -1,46 +1,83 @@
-import { Card } from "@/interfaces/card";
-import Image from "next/image";
+import { ReactNode } from "react";
 import "./cards.css";
 
-interface ExtendedCard extends Card {
+interface OfferingItem {
+  id: string;
+  indexLabel: string;
   title: string;
   badge: string;
+  text: string;
+  tema: string;
+  cta: string;
+  icon: ReactNode;
 }
 
-const data: ExtendedCard[] = [
+const data: OfferingItem[] = [
   {
+    id: "bowling",
+    indexLabel: "01",
     title: "Bowlingové dráhy",
-    badge: "2 dráhy • až 8 osob",
-    text: "Máme 2 profesionální bowlingové dráhy pro maximálně 8 osob a nejlepší atmosféru pro vaše zápasy.",
-    path: "/bowling.png",
+    badge: "2 dráhy · až 8 osob",
+    text: "Dvě profesionální bowlingové dráhy s komorní atmosférou pro přátelské zápasy, rodinnou hru i menší turnaje.",
+    tema: "Rezervace bowling",
+    cta: "Rezervovat dráhu",
+    icon: (
+      <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.6">
+        <circle cx="12" cy="12" r="9" />
+        <circle cx="10" cy="9.5" r="1" fill="currentColor" />
+        <circle cx="14" cy="9.5" r="1" fill="currentColor" />
+        <circle cx="12" cy="13" r="1" fill="currentColor" />
+      </svg>
+    ),
   },
   {
-    title: "Aktivity & Zábava",
-    badge: "Doprovodný program",
-    text: "Máme pro vás připraveno mnoho dalších aktivit a společenských her, které vám pomohou si užít čas naplno.",
-    path: "/physical-activity.png",
+    id: "events",
+    indexLabel: "02",
+    title: "Oslavy & Společenské akce",
+    badge: "Sál · bar · projektor",
+    text: "Prostorné sezení, barové zázemí a doprovodné společenské hry pro narozeninové oslavy, teambuildingy a setkání.",
+    tema: "Rezervace stolu",
+    cta: "Rezervovat stůl",
+    icon: (
+      <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.6">
+        <path d="M8 21h8M12 15v6M6 3h12l-1.5 7.5a4.5 4.5 0 0 1-9 0L6 3z" strokeLinecap="round" strokeLinejoin="round" />
+      </svg>
+    ),
   },
   {
+    id: "pingpong",
+    indexLabel: "03",
     title: "Stolní tenis",
     badge: "2 ping-pong stoly",
-    text: "U nás se nudit nebudete – k dispozici máme dva tenisové stoly na ping-pong a spoustu další zábavy!",
-    path: "/ping-pong.png",
+    text: "Dva kvalitní stoly na ping-pong připravené pro aktivní odpočinek, rychlé čtyřhry nebo doplnění bowlingového večera.",
+    tema: "Rezervace ping-pong",
+    cta: "Rezervovat stůl na hru",
+    icon: (
+      <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.6">
+        <circle cx="10.5" cy="10.5" r="6.5" />
+        <path d="M15.2 15.2L20 20" strokeLinecap="round" strokeWidth="2" />
+        <circle cx="18.5" cy="6.5" r="2" />
+      </svg>
+    ),
   },
 ];
 
-export function Cards({ onReserve }: { onReserve?: () => void }) {
+export function Cards({
+  onReserve,
+}: {
+  onReserve?: (tema?: string) => void;
+}) {
   return (
     <div className="cards-grid">
       {data.map((item) => (
-        <div
+        <article
           className="offering-card glass-card"
-          key={item.path}
-          onClick={onReserve}
-          style={{ cursor: "pointer" }}
+          key={item.id}
+          onClick={() => onReserve?.(item.tema)}
         >
           <div className="offering-card-header">
-            <div className="offering-icon-box">
-              <Image src={item.path} alt={item.title} width={44} height={44} />
+            <div className="offering-icon-box" aria-hidden="true">
+              {item.icon}
             </div>
             <span className="offering-badge">{item.badge}</span>
           </div>
@@ -50,19 +87,22 @@ export function Cards({ onReserve }: { onReserve?: () => void }) {
 
           <div className="offering-footer">
             <button
+              type="button"
               className="offering-link-btn"
               onClick={(e) => {
                 e.stopPropagation();
-                onReserve?.();
+                onReserve?.(item.tema);
               }}
             >
-              Rezervovat dráhu →
+              <span>{item.cta}</span>
+              <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8">
+                <path d="M5 12h14M13 5l7 7-7 7" strokeLinecap="round" strokeLinejoin="round" />
+              </svg>
             </button>
+            <span className="offering-index">{item.indexLabel}</span>
           </div>
-        </div>
+        </article>
       ))}
     </div>
   );
 }
-
-
