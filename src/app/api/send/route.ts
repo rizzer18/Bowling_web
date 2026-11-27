@@ -79,6 +79,7 @@ export async function POST(req: Request) {
       const record = await addReservation({
         date: String(body.date),
         tema: String(body.tema),
+        lanes: Number(body.lanes) || 1,
         slots: [...body.slots].sort(),
         time: String(body.time || body.slots.join(", ")),
         fullname: String(body.fullname),
@@ -150,9 +151,10 @@ export async function POST(req: Request) {
 `,
     });
 
-    await addReservation({
+    const created = await addReservation({
       date: data.date,
       tema: data.tema,
+      lanes: 1,
       slots: data.slots,
       time: data.time,
       fullname: data.fullname,
@@ -165,6 +167,7 @@ export async function POST(req: Request) {
 
     return NextResponse.json({
       message: "Rezervace úspěšně odeslána",
+      reservationId: created.id,
       status: 200,
     });
   } catch (error) {

@@ -7,6 +7,7 @@ export interface StoredReservation {
   id: string;
   date: string; // YYYY-MM-DD
   tema: string;
+  lanes?: number; // 1 by default; 2 if both lanes reserved at once
   slots: string[]; // e.g. ["18:00", "19:00"]
   time?: string;
   fullname?: string;
@@ -29,12 +30,18 @@ export const ALL_DAILY_SLOTS = [
   "22:00",
 ] as const;
 
-const REDIS_KEY = "bowling_sv:reservations:v4";
-const TMP_FILE_PATH = path.join(os.tmpdir(), "bowling-sv-reservations-v4.json");
+const REDIS_KEY = "bowling_sv:reservations:v5";
+const TMP_FILE_PATH = path.join(os.tmpdir(), "bowling-sv-reservations-v5.json");
 const DEV_FILE_PATH = path.join(process.cwd(), "src", "data", "reservations.json");
 
 declare global {
-  var __bowlingReservationsCacheV4: StoredReservation[] | undefined;
+  var __bowlingReservationsCacheV5: StoredReservation[] | undefined;
+}
+
+export function getCapacityForTema(tema: string): number {
+  if (tema === "Rezervace bowling") return 2; // 2 bowling lanes
+  if (tema === "Rezervace ping-pong") return 2; // 2 ping-pong tables
+  return 1; // Rezervace stolu / whole club
 }
 
 function getKvConfig(): { url: string; token: string } | null {
@@ -95,7 +102,7 @@ async function writeToKv(
 }
 
 async function persistReservationsList(updated: StoredReservation[]): Promise<void> {
-  globalThis.__bowlingReservationsCacheV4 = updated;
+  globalThis.__bowlingReservationsCacheV5 = updated;
 
   const kv = getKvConfig();
   if (kv) {
@@ -122,13 +129,13 @@ export async function readStoredReservations(): Promise<StoredReservation[]> {
   if (kv) {
     const kvData = await readFromKv(kv);
     if (kvData) {
-      globalThis.__bowlingReservationsCacheV4 = kvData;
+      globalThis.__bowlingReservationsCacheV5 = kvData;
       return kvData;
     }
   }
 
-  if (globalThis.__bowlingReservationsCacheV4) {
-    return globalThis.__bowlingReservationsCacheV4;
+  if (globalThis.__bowlingReservationsCacheV5) {
+    return globalThis.__bowlingReservationsCacheV5;
   }
 
   try {
@@ -136,7 +143,7 @@ export async function readStoredReservations(): Promise<StoredReservation[]> {
       const raw = fs.readFileSync(TMP_FILE_PATH, "utf-8");
       const parsed = JSON.parse(raw);
       if (Array.isArray(parsed)) {
-        globalThis.__bowlingReservationsCacheV4 = parsed;
+        globalThis.__bowlingReservationsCacheV5 = parsed;
         return parsed;
       }
     }
@@ -150,7 +157,7 @@ export async function readStoredReservations(): Promise<StoredReservation[]> {
         const raw = fs.readFileSync(DEV_FILE_PATH, "utf-8");
         const parsed = JSON.parse(raw);
         if (Array.isArray(parsed)) {
-          globalThis.__bowlingReservationsCacheV4 = parsed;
+          globalThis.__bowlingReservationsCacheV5 = parsed;
           return parsed;
         }
       }
@@ -160,7 +167,7 @@ export async function readStoredReservations(): Promise<StoredReservation[]> {
   }
 
   const fallback = [...(seedReservations as unknown as StoredReservation[])];
-  globalThis.__bowlingReservationsCacheV4 = fallback;
+  globalThis.__bowlingReservationsCacheV5 = fallback;
   return fallback;
 }
 
@@ -205,15 +212,24 @@ export function getOpenSlotsForDate(dateStr: string): string[] {
 
 export async function getAvailabilityForDate(dateStr: string, tema: string) {
   const all = await readStoredReservations();
+  const capacity = getCapacityForTema(tema);
+
   const matching = all.filter(
     (r) =>
       r.date === dateStr &&
       (r.tema === "all" || tema === "all" || r.tema === tema)
   );
-  const occupiedSlots = new Set<string>();
+
+  // Count how many units (lanes/tables) are booked for each slot
+  const slotUsage = new Map<string, { used: number; ids: string[] }>();
   for (const item of matching) {
+    // "all" blocks the entire capacity of any category; otherwise use item.lanes (default 1)
+    const units = item.tema === "all" ? capacity : Math.max(1, item.lanes || 1);
     for (const s of item.slots) {
-      occupiedSlots.add(s);
+      const current = slotUsage.get(s) || { used: 0, ids: [] };
+      current.used += units;
+      current.ids.push(item.id);
+      slotUsage.set(s, current);
     }
   }
 
@@ -225,11 +241,13 @@ export async function getAvailabilityForDate(dateStr: string, tema: string) {
   const slots = ALL_DAILY_SLOTS.map((start) => {
     const startHour = parseInt(start.split(":")[0], 10);
     const end = `${String(startHour + 1).padStart(2, "0")}:00`;
+    const usage = slotUsage.get(start) || { used: 0, ids: [] };
+    const remaining = Math.max(0, capacity - usage.used);
 
     let status: "available" | "occupied" | "closed" | "past" = "available";
     if (!openSlots.has(start)) {
       status = "closed";
-    } else if (occupiedSlots.has(start)) {
+    } else if (remaining <= 0) {
       status = "occupied";
     } else if (isToday && startHour <= currentHour) {
       status = "past";
@@ -240,12 +258,17 @@ export async function getAvailabilityForDate(dateStr: string, tema: string) {
       end,
       label: `${start} – ${end}`,
       status,
+      capacity,
+      bookedCount: usage.used,
+      remaining,
+      bookedIds: usage.ids,
     };
   });
 
   return {
     date: dateStr,
     tema,
+    capacity,
     openingHours: isWeekend ? "15:00 – 23:00" : "15:00 – 21:00",
     storageMode: getKvConfig() ? "vercel-kv" : "serverless-memory",
     slots,
@@ -255,21 +278,29 @@ export async function getAvailabilityForDate(dateStr: string, tema: string) {
 export async function areSlotsAvailable(
   dateStr: string,
   tema: string,
-  requestedSlots: string[]
+  requestedSlots: string[],
+  requestedUnits = 1
 ): Promise<boolean> {
   if (!requestedSlots.length) return false;
   const availability = await getAvailabilityForDate(dateStr, tema);
-  const availableSet = new Set<string>(
-    availability.slots
-      .filter((s) => s.status === "available")
-      .map((s) => s.start)
+  const slotMap = new Map<string, { status: string; remaining: number }>(
+    availability.slots.map((s) => [
+      s.start,
+      { status: s.status, remaining: s.remaining },
+    ])
   );
-  return requestedSlots.every((slot) => availableSet.has(slot));
+
+  return requestedSlots.every((slot) => {
+    const info = slotMap.get(slot);
+    if (!info || info.status !== "available") return false;
+    return info.remaining >= requestedUnits;
+  });
 }
 
 export async function addReservation(entry: {
   date: string;
   tema: string;
+  lanes?: number;
   slots: string[];
   time?: string;
   fullname?: string;
@@ -284,6 +315,7 @@ export async function addReservation(entry: {
     id: `res-${Date.now()}-${Math.random().toString(36).slice(2, 7)}`,
     date: entry.date,
     tema: entry.tema,
+    lanes: entry.lanes || 1,
     slots: entry.slots,
     time: entry.time,
     fullname: entry.fullname,

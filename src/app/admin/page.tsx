@@ -7,6 +7,7 @@ interface AdminReservation {
   id: string;
   date: string;
   tema: string;
+  lanes?: number;
   slots: string[];
   time?: string;
   fullname?: string;
@@ -23,6 +24,9 @@ interface SlotCheckItem {
   end: string;
   label: string;
   status: "available" | "occupied" | "closed" | "past";
+  capacity?: number;
+  bookedCount?: number;
+  remaining?: number;
 }
 
 const ALL_SLOTS = [
@@ -37,13 +41,17 @@ const ALL_SLOTS = [
 ];
 
 const TEMA_OPTIONS = [
-  { value: "Rezervace bowling", label: "Боулінг-доріжка" },
+  { value: "Rezervace bowling", label: "Боулінг (1 доріжка)" },
+  { value: "Rezervace bowling:2", label: "Боулінг (обидві доріжки — 2/2)" },
   { value: "Rezervace stolu", label: "Стіл / Подія" },
-  { value: "Rezervace ping-pong", label: "Настільний теніс" },
-  { value: "all", label: "Весь клуб (Боулінг + Стіл)" },
+  { value: "Rezervace ping-pong", label: "Настільний теніс (1 з 2 столів)" },
+  { value: "all", label: "Весь клуб (закрити все)" },
 ];
 
-function getTemaLabel(tema: string): string {
+function getTemaLabel(tema: string, lanes?: number): string {
+  if (tema === "Rezervace bowling") {
+    return lanes && lanes >= 2 ? "Боулінг (2 доріжки)" : "Боулінг (1 доріжка)";
+  }
   const found = TEMA_OPTIONS.find((t) => t.value === tema);
   return found ? found.label : tema;
 }
@@ -160,10 +168,13 @@ export default function AdminPage() {
   useEffect(() => {
     if (!authenticated || !showCreate || !createDate) return;
     let active = true;
+    const actualTema = createTema.startsWith("Rezervace bowling")
+      ? "Rezervace bowling"
+      : createTema;
     async function loadDaySlots() {
       try {
         const res = await axios.get("/api/send", {
-          params: { date: createDate, tema: createTema },
+          params: { date: createDate, tema: actualTema },
         });
         if (!active) return;
         setDateSlotsStatus(res.data.slots || []);
@@ -248,10 +259,14 @@ export default function AdminPage() {
     setCreating(true);
     try {
       const formattedTime = formatSlotsText(createSlots);
+      const isBothLanes = createTema === "Rezervace bowling:2";
+      const actualTema = isBothLanes ? "Rezervace bowling" : createTema;
+
       await axios.post("/api/send", {
         adminCreate: true,
         date: createDate,
-        tema: createTema,
+        tema: actualTema,
+        lanes: isBothLanes ? 2 : 1,
         slots: createSlots,
         time: formattedTime,
         fullname: createFullname.trim(),
@@ -503,6 +518,13 @@ export default function AdminPage() {
                     const isOccupied = serverSlot?.status === "occupied";
                     const isClosed = serverSlot?.status === "closed";
                     const isSelected = createSlots.includes(slotStart);
+                    const cap = serverSlot?.capacity ?? 1;
+                    const rem = serverSlot?.remaining ?? cap;
+
+                    let freeMeta = "Вільно";
+                    if (cap === 2) {
+                      freeMeta = `Вільно (${rem}/2)`;
+                    }
 
                     return (
                       <button
@@ -518,10 +540,12 @@ export default function AdminPage() {
                           {isSelected
                             ? "Обрано"
                             : isOccupied
-                            ? "Вже зайнято"
+                            ? cap === 2
+                              ? "Зайнято (0/2)"
+                              : "Вже зайнято"
                             : isClosed
                             ? "Поза графіком"
-                            : "Вільно"}
+                            : freeMeta}
                         </span>
                       </button>
                     );
@@ -684,7 +708,7 @@ export default function AdminPage() {
                         {displayTime}
                       </span>
                       {isToday && <span className="res-tag today-tag">Сьогодні</span>}
-                      <span className="res-tag">{getTemaLabel(item.tema)}</span>
+                      <span className="res-tag">{getTemaLabel(item.tema, item.lanes)}</span>
                       <span className="res-source-tag">
                         {item.source === "admin" ? "Вручну" : "Через сайт"}
                       </span>

@@ -12,6 +12,10 @@ interface SlotItem {
   end: string;
   label: string;
   status: "available" | "occupied" | "closed" | "past";
+  capacity?: number;
+  bookedCount?: number;
+  remaining?: number;
+  bookedIds?: string[];
 }
 
 interface DayQuickOption {
@@ -304,11 +308,12 @@ export function Forma(props: {
                     if (typeof window !== "undefined") {
                       try {
                         const existingRaw =
-                          localStorage.getItem("bowling_client_bookings_v1") || "[]";
+                          localStorage.getItem("bowling_client_bookings_v2") || "[]";
                         const existing = JSON.parse(existingRaw);
                         const updatedBookings = [
                           ...(Array.isArray(existing) ? existing : []),
                           {
+                            id: response.data?.reservationId || `local-${Date.now()}`,
                             date: values.date,
                             tema: values.tema,
                             slots: payload.slots,
@@ -325,8 +330,9 @@ export function Forma(props: {
                           "Poznamka",
                           "souhlas",
                         ].forEach((key) => localStorage.removeItem(key));
+                        localStorage.removeItem("bowling_client_bookings_v1");
                         localStorage.setItem(
-                          "bowling_client_bookings_v1",
+                          "bowling_client_bookings_v2",
                           JSON.stringify(updatedBookings)
                         );
                       } catch {
@@ -441,18 +447,19 @@ function ReservationFormFields(props: {
         const currentHour = now.getHours();
         const isSelectedToday = values.date === todayIso;
 
-        const localOccupied = new Set<string>();
+        let localBookings: {
+          id?: string;
+          date?: string;
+          tema?: string;
+          slots?: string[];
+        }[] = [];
         if (typeof window !== "undefined") {
           try {
             const localRaw =
-              localStorage.getItem("bowling_client_bookings_v1") || "[]";
-            const localList = JSON.parse(localRaw);
-            if (Array.isArray(localList)) {
-              for (const b of localList) {
-                if (b.date === values.date && b.tema === values.tema && Array.isArray(b.slots)) {
-                  b.slots.forEach((s: string) => localOccupied.add(s));
-                }
-              }
+              localStorage.getItem("bowling_client_bookings_v2") || "[]";
+            const parsed = JSON.parse(localRaw);
+            if (Array.isArray(parsed)) {
+              localBookings = parsed;
             }
           } catch {
             // Ignore parse error
@@ -462,17 +469,37 @@ function ReservationFormFields(props: {
         const computedSlots: SlotItem[] = (res.data.slots || []).map(
           (item: SlotItem) => {
             const startHour = parseInt(item.start.split(":")[0], 10);
-            if (item.status === "available" && localOccupied.has(item.start)) {
-              return { ...item, status: "occupied" as const };
+            const serverIds = new Set(item.bookedIds || []);
+            const cap = item.capacity ?? (values.tema === "Rezervace bowling" ? 2 : 1);
+
+            // Count only local bookings not yet present in server response (e.g. cold start fallback)
+            let extraLocalUsed = 0;
+            for (const b of localBookings) {
+              if (
+                b.date === values.date &&
+                b.tema === values.tema &&
+                Array.isArray(b.slots) &&
+                b.slots.includes(item.start) &&
+                (!b.id || !serverIds.has(b.id))
+              ) {
+                extraLocalUsed += 1;
+              }
+            }
+
+            const baseRemaining = item.remaining ?? (item.status === "available" ? cap : 0);
+            const effectiveRemaining = Math.max(0, baseRemaining - extraLocalUsed);
+
+            if (item.status === "available" && effectiveRemaining <= 0) {
+              return { ...item, remaining: 0, status: "occupied" as const };
             }
             if (
               item.status === "available" &&
               isSelectedToday &&
               startHour <= currentHour
             ) {
-              return { ...item, status: "past" as const };
+              return { ...item, remaining: effectiveRemaining, status: "past" as const };
             }
-            return item;
+            return { ...item, remaining: effectiveRemaining };
           }
         );
 
@@ -617,22 +644,32 @@ function ReservationFormFields(props: {
         <div className={`slots-grid ${loadingSlots ? "is-loading" : ""}`}>
           {(slotsData.length > 0
             ? slotsData
-            : DEFAULT_SLOT_STARTS.map((start) => {
+            : DEFAULT_SLOT_STARTS.map((start): SlotItem => {
                 const h = parseInt(start.split(":")[0], 10);
                 return {
                   start,
                   end: `${String(h + 1).padStart(2, "0")}:00`,
                   label: `${start} – ${String(h + 1).padStart(2, "0")}:00`,
-                  status: "available" as const,
+                  status: "available",
+                  remaining: 2,
                 };
               })
           ).map((slot) => {
             const isSelected = values.slots.includes(slot.start);
             const isAvailable = slot.status === "available";
+            const rem = slot.remaining ?? 2;
+
+            let availableLabel = "Volné";
+            if (values.tema === "Rezervace bowling") {
+              availableLabel = rem === 1 ? "Volná 1 dráha" : "Volné · 2 dráhy";
+            } else if (values.tema === "Rezervace ping-pong") {
+              availableLabel = rem === 1 ? "Volný 1 stůl" : "Volné · 2 stoly";
+            }
+
             const statusText = isSelected
               ? "Vybráno"
               : slot.status === "available"
-              ? "Volné"
+              ? availableLabel
               : slot.status === "occupied"
               ? "Obsazeno"
               : slot.status === "past"

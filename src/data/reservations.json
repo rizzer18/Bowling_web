@@ -2,7 +2,8 @@
   {
     "id": "res-2026-12-21-bartos",
     "date": "2026-12-21",
-    "tema": "all",
+    "tema": "Rezervace bowling",
+    "lanes": 1,
     "slots": ["17:00", "18:00"],
     "time": "17:00 – 19:00 (2 hodiny)",
     "fullname": "Lukas Bartos",
@@ -16,7 +17,8 @@
   {
     "id": "res-2026-12-12-chmelik",
     "date": "2026-12-12",
-    "tema": "all",
+    "tema": "Rezervace bowling",
+    "lanes": 1,
     "slots": ["18:00"],
     "time": "18:00 – 19:00 (1 hodina)",
     "fullname": "Jan Chmelík",
@@ -31,6 +33,7 @@
     "id": "res-2026-12-12-valenta",
     "date": "2026-12-12",
     "tema": "Rezervace bowling",
+    "lanes": 1,
     "slots": [],
     "time": "Čas k upřesnění telefonicky",
     "fullname": "Michal Valenta",
@@ -44,7 +47,8 @@
   {
     "id": "res-2026-11-28-marusakova",
     "date": "2026-11-28",
-    "tema": "all",
+    "tema": "Rezervace bowling",
+    "lanes": 1,
     "slots": ["17:00", "18:00"],
     "time": "17:00 – 19:00 (2 hodiny)",
     "fullname": "Veronika Marušáková",
@@ -58,7 +62,8 @@
   {
     "id": "res-2026-11-21-herynek",
     "date": "2026-11-21",
-    "tema": "all",
+    "tema": "Rezervace bowling",
+    "lanes": 1,
     "slots": ["19:00", "20:00"],
     "time": "19:00 – 21:00 (2 hodiny)",
     "fullname": "Petr Herynek",
@@ -72,7 +77,8 @@
   {
     "id": "res-2026-11-14-brozova",
     "date": "2026-11-14",
-    "tema": "all",
+    "tema": "Rezervace bowling",
+    "lanes": 1,
     "slots": ["17:00", "18:00", "19:00", "20:00"],
     "time": "17:00 – 21:00",
     "fullname": "Lenka Brožová",
