@@ -3,6 +3,7 @@ export interface MailSend {
   email: string;
   telefon: string;
   tema: string;
+  lanes?: number;
   date: string;
   time: string;
   slots: string[];

@@ -274,6 +274,8 @@ export function Forma(props: {
                 tema:
                   props.initialTema ||
                   getSavedValue("tema", "Rezervace bowling"),
+                lanes:
+                  parseInt(getSavedValue("lanes", "1"), 10) === 2 ? 2 : 1,
                 date: getSavedValue("date", todayIso) >= todayIso
                   ? getSavedValue("date", todayIso)
                   : todayIso,
@@ -286,11 +288,14 @@ export function Forma(props: {
               onSubmit={async (values, { setSubmitting }) => {
                 setSubmitStatus({ type: "idle" });
                 const formattedTime = formatSlotsRange(values.slots);
+                const activeLanes =
+                  values.tema === "Rezervace bowling" ? values.lanes : 1;
                 const payload: MailSend = {
                   fullname: values.fullname,
                   email: values.email,
                   telefon: values.telefon,
                   tema: values.tema,
+                  lanes: activeLanes,
                   date: values.date,
                   time: formattedTime,
                   slots: [...values.slots].sort(),
@@ -316,6 +321,7 @@ export function Forma(props: {
                             id: response.data?.reservationId || `local-${Date.now()}`,
                             date: values.date,
                             tema: values.tema,
+                            lanes: activeLanes,
                             slots: payload.slots,
                           },
                         ];
@@ -324,6 +330,7 @@ export function Forma(props: {
                           "email",
                           "telefon",
                           "tema",
+                          "lanes",
                           "date",
                           "slots",
                           "osob",
@@ -343,8 +350,10 @@ export function Forma(props: {
                       type: "success",
                       summary: {
                         tema:
-                          RESERVATION_TYPES.find((t) => t.value === values.tema)
-                            ?.title || values.tema,
+                          values.tema === "Rezervace bowling"
+                            ? `Bowling (${activeLanes === 2 ? "2 dráhy" : "1 dráha"})`
+                            : RESERVATION_TYPES.find((t) => t.value === values.tema)
+                                ?.title || values.tema,
                         date: values.date.split("-").reverse().join(". "),
                         time: formattedTime,
                       },
@@ -397,6 +406,7 @@ function ReservationFormFields(props: {
     email: string;
     telefon: string;
     tema: string;
+    lanes: number;
     date: string;
     slots: string[];
     osob: number;
@@ -451,6 +461,7 @@ function ReservationFormFields(props: {
           id?: string;
           date?: string;
           tema?: string;
+          lanes?: number;
           slots?: string[];
         }[] = [];
         if (typeof window !== "undefined") {
@@ -482,7 +493,7 @@ function ReservationFormFields(props: {
                 b.slots.includes(item.start) &&
                 (!b.id || !serverIds.has(b.id))
               ) {
-                extraLocalUsed += 1;
+                extraLocalUsed += Math.max(1, b.lanes || 1);
               }
             }
 
@@ -506,10 +517,15 @@ function ReservationFormFields(props: {
         setSlotsData(computedSlots);
         setOpeningHoursLabel(res.data.openingHours || "15:00 – 21:00");
 
-        // Keep only selected slots that are still available
+        // Keep only selected slots that have enough remaining lanes/units
+        const requiredUnits =
+          values.tema === "Rezervace bowling" ? values.lanes : 1;
         const availableSet = new Set(
           computedSlots
-            .filter((s) => s.status === "available")
+            .filter(
+              (s) =>
+                s.status === "available" && (s.remaining ?? 2) >= requiredUnits
+            )
             .map((s) => s.start)
         );
         const filteredSelected = values.slots.filter((s) => availableSet.has(s));
@@ -555,9 +571,31 @@ function ReservationFormFields(props: {
     setFieldValue("slots", next, true);
   };
 
+  // Re-validate selected slots if user switches from 1 lane to 2 lanes
+  useEffect(() => {
+    if (!slotsData.length || !values.slots.length) return;
+    const requiredUnits =
+      values.tema === "Rezervace bowling" ? values.lanes : 1;
+    const validSet = new Set(
+      slotsData
+        .filter(
+          (s) => s.status === "available" && (s.remaining ?? 2) >= requiredUnits
+        )
+        .map((s) => s.start)
+    );
+    const filtered = values.slots.filter((s) => validSet.has(s));
+    if (filtered.length !== values.slots.length) {
+      setFieldValue("slots", filtered, false);
+    }
+  }, [values.lanes, values.tema, slotsData]);
+
   const formattedSelection = formatSlotsRange(values.slots);
+  const activeBowlingLanes =
+    values.tema === "Rezervace bowling" ? values.lanes : 1;
   const estimatedPrice =
-    values.tema === "Rezervace bowling" ? values.slots.length * 300 : null;
+    values.tema === "Rezervace bowling"
+      ? values.slots.length * 300 * activeBowlingLanes
+      : null;
 
   return (
     <Form className="reservation-form">
@@ -580,6 +618,30 @@ function ReservationFormFields(props: {
             );
           })}
         </div>
+
+        {values.tema === "Rezervace bowling" && (
+          <div className="lanes-selector-wrap">
+            <span className="lanes-selector-label">Počet drah:</span>
+            <div className="lanes-selector-pills">
+              <button
+                type="button"
+                className={`lane-pill-btn ${values.lanes === 1 ? "active" : ""}`}
+                onClick={() => setFieldValue("lanes", 1)}
+              >
+                <span className="lane-pill-title">1 dráha</span>
+                <span className="lane-pill-sub">300 Kč / hod · až 8 osob</span>
+              </button>
+              <button
+                type="button"
+                className={`lane-pill-btn ${values.lanes === 2 ? "active" : ""}`}
+                onClick={() => setFieldValue("lanes", 2)}
+              >
+                <span className="lane-pill-title">Obě 2 dráhy najednou</span>
+                <span className="lane-pill-sub">600 Kč / hod · až 16 osob</span>
+              </button>
+            </div>
+          </div>
+        )}
       </div>
 
       {/* 2. Date Selection */}
@@ -656,18 +718,31 @@ function ReservationFormFields(props: {
               })
           ).map((slot) => {
             const isSelected = values.slots.includes(slot.start);
-            const isAvailable = slot.status === "available";
             const rem = slot.remaining ?? 2;
+            const requiredUnits =
+              values.tema === "Rezervace bowling" ? values.lanes : 1;
+            const insufficientLanes =
+              slot.status === "available" && rem < requiredUnits;
+            const isAvailable = slot.status === "available" && !insufficientLanes;
 
             let availableLabel = "Volné";
             if (values.tema === "Rezervace bowling") {
-              availableLabel = rem === 1 ? "Volná 1 dráha" : "Volné · 2 dráhy";
+              availableLabel =
+                values.lanes === 2
+                  ? "Volné obě dráhy"
+                  : rem === 1
+                  ? "Volná 1 dráha"
+                  : "Volné · 2 dráhy";
             } else if (values.tema === "Rezervace ping-pong") {
               availableLabel = rem === 1 ? "Volný 1 stůl" : "Volné · 2 stoly";
             }
 
             const statusText = isSelected
-              ? "Vybráno"
+              ? values.tema === "Rezervace bowling" && values.lanes === 2
+                ? "Vybráno · 2 dráhy"
+                : "Vybráno"
+              : insufficientLanes
+              ? "Jen 1 volná"
               : slot.status === "available"
               ? availableLabel
               : slot.status === "occupied"
@@ -676,13 +751,17 @@ function ReservationFormFields(props: {
               ? "Uplynulo"
               : "Zavřeno";
 
+            const effectiveStatusClass = insufficientLanes
+              ? "occupied"
+              : slot.status;
+
             return (
               <button
                 key={slot.start}
                 type="button"
                 disabled={!isAvailable}
                 onClick={() => toggleSlot(slot.start)}
-                className={`slot-tile status-${slot.status} ${
+                className={`slot-tile status-${effectiveStatusClass} ${
                   isSelected ? "is-selected" : ""
                 }`}
               >
@@ -697,7 +776,14 @@ function ReservationFormFields(props: {
           <div className="selection-summary-bar">
             <div className="selection-summary-main">
               <span className="summary-label">Vybraný čas:</span>
-              <strong className="summary-value">{formattedSelection}</strong>
+              <strong className="summary-value">
+                {formattedSelection}
+                {values.tema === "Rezervace bowling"
+                  ? values.lanes === 2
+                    ? " · 2 dráhy"
+                    : " · 1 dráha"
+                  : ""}
+              </strong>
             </div>
             {estimatedPrice !== null && (
               <div className="selection-summary-price">

@@ -114,30 +114,52 @@ export async function POST(req: Request) {
       );
     }
 
-    const available = await areSlotsAvailable(data.date, data.tema, data.slots);
+    const requestedLanes =
+      data.tema === "Rezervace bowling" && Number(data.lanes) === 2 ? 2 : 1;
+
+    const available = await areSlotsAvailable(
+      data.date,
+      data.tema,
+      data.slots,
+      requestedLanes
+    );
     if (!available) {
       return NextResponse.json(
-        { message: "Vybraný čas je již obsazen nebo mimo otevírací dobu." },
+        {
+          message:
+            requestedLanes === 2
+              ? "Pro vybraný čas již nejsou volné obě dráhy. Zvolte jiný čas nebo 1 dráhu."
+              : "Vybraný čas je již obsazen nebo mimo otevírací dobu.",
+        },
         { status: 409 }
       );
     }
 
     const fromAddress = process.env.SMTP_USER || "romanroskanuk74@gmail.com";
     const toAddress = process.env.SMTP_TO || "endzevych@icloud.com";
+    const lanesLabel =
+      data.tema === "Rezervace bowling"
+        ? ` (${requestedLanes === 2 ? "2 dráhy" : "1 dráha"})`
+        : "";
 
     await transport.sendMail({
       from: fromAddress,
       to: toAddress,
-      subject: `${data.tema} – ${data.date} (${data.time})`,
-      text: `${data.tema} | ${data.fullname} | ${data.date} ${data.time} | Tel: ${data.telefon}`,
+      subject: `${data.tema}${lanesLabel} – ${data.date} (${data.time})`,
+      text: `${data.tema}${lanesLabel} | ${data.fullname} | ${data.date} ${data.time} | Tel: ${data.telefon}`,
       html: `
   <div style="font-family: Arial, sans-serif; color: #111; max-width: 560px; line-height: 1.6;">
-    <h2 style="margin-bottom: 16px;">${data.tema}</h2>
+    <h2 style="margin-bottom: 16px;">${data.tema}${lanesLabel}</h2>
     <ul style="list-style: none; padding: 0; margin: 0;">
       <li><strong>Повне ім'я:</strong> ${data.fullname}</li>
       <li><strong>Телефон:</strong> ${data.telefon}</li>
       <li><strong>Email:</strong> ${data.email}</li>
       <li><strong>Кількість осіб:</strong> ${data.osob}</li>
+      ${
+        data.tema === "Rezervace bowling"
+          ? `<li><strong>Кількість доріжок:</strong> ${requestedLanes}</li>`
+          : ""
+      }
       <li><strong>Дата резервації:</strong> ${data.date}</li>
       <li><strong>Час резервації:</strong> ${data.time}</li>
       <li><strong>Погодження GDPR:</strong> ${data.souhlas ? "Так" : "Ні"}</li>
@@ -154,7 +176,7 @@ export async function POST(req: Request) {
     const created = await addReservation({
       date: data.date,
       tema: data.tema,
-      lanes: 1,
+      lanes: requestedLanes,
       slots: data.slots,
       time: data.time,
       fullname: data.fullname,
