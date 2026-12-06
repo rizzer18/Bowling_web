@@ -1,5 +1,35 @@
 [
   {
+    "id": "res-2026-12-27-bartos",
+    "date": "2026-12-27",
+    "tema": "Rezervace bowling",
+    "lanes": 1,
+    "slots": ["17:00", "18:00"],
+    "time": "17:00 – 19:00 (2 hodiny)",
+    "fullname": "Lukas Bartos",
+    "telefon": "+420 606 577 067",
+    "email": "bartos.lukas351@gmail.com",
+    "osob": 7,
+    "note": "",
+    "source": "web",
+    "createdAt": "2026-12-05T16:00:00.000Z"
+  },
+  {
+    "id": "res-2026-12-26-popilkova",
+    "date": "2026-12-26",
+    "tema": "Rezervace bowling",
+    "lanes": 2,
+    "slots": ["17:00", "18:00"],
+    "time": "17:00 – 19:00 (2 hodiny)",
+    "fullname": "Eva Popilková",
+    "telefon": "+420 737 735 251",
+    "email": "eva.popilkova@seznam.cz",
+    "osob": 16,
+    "note": "Dobrý den, prosím o rezervaci dvou drah dne 26.12.2026 v čase od 17:00 do 19:00 hod. Potvrzení o rezervaci prosím zašlete na můj e-mail. Děkuji Popilková",
+    "source": "web",
+    "createdAt": "2026-12-02T16:45:00.000Z"
+  },
+  {
     "id": "res-2026-12-21-bartos",
     "date": "2026-12-21",
     "tema": "Rezervace bowling",
@@ -13,6 +43,21 @@
     "note": "Rezervaci prosím 17:00-19:00",
     "source": "web",
     "createdAt": "2026-11-25T14:00:00.000Z"
+  },
+  {
+    "id": "res-2026-12-20-skliba",
+    "date": "2026-12-20",
+    "tema": "Rezervace bowling",
+    "lanes": 1,
+    "slots": ["15:00", "16:00"],
+    "time": "15:00 – 17:00 (2 hodiny)",
+    "fullname": "Zdeněk Šklíba",
+    "telefon": "+420 603 520 839",
+    "email": "z.skliba@seznam.cz",
+    "osob": 8,
+    "note": "",
+    "source": "web",
+    "createdAt": "2026-12-03T15:00:00.000Z"
   },
   {
     "id": "res-2026-12-12-chmelik",
@@ -43,6 +88,21 @@
     "note": "Dobrý den poprosím jednu bowlingovou dráhu a jeden stůl pro 7 + cca 4 lidí. Dejte mi prosím vědět co nejdříve abych věděl jestli máte volno nebo tak. Děkuji",
     "source": "web",
     "createdAt": "2026-11-24T16:30:00.000Z"
+  },
+  {
+    "id": "res-2026-12-11-ladenbergerova",
+    "date": "2026-12-11",
+    "tema": "Rezervace bowling",
+    "lanes": 1,
+    "slots": ["16:00", "17:00"],
+    "time": "16:00 – 18:00 (2 hodiny)",
+    "fullname": "Jana Ladenbergerova",
+    "telefon": "+420 736 773 479",
+    "email": "ladenbergerova.jana@seznam.cz",
+    "osob": 7,
+    "note": "Firemní akce Byla by možnost nějakého občerstvení?",
+    "source": "web",
+    "createdAt": "2026-12-01T18:43:00.000Z"
   },
   {
     "id": "res-2026-11-28-marusakova",

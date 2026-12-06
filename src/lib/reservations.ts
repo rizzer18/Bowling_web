@@ -30,12 +30,12 @@ export const ALL_DAILY_SLOTS = [
   "22:00",
 ] as const;
 
-const REDIS_KEY = "bowling_sv:reservations:v5";
-const TMP_FILE_PATH = path.join(os.tmpdir(), "bowling-sv-reservations-v5.json");
+const REDIS_KEY = "bowling_sv:reservations:v7";
+const TMP_FILE_PATH = path.join(os.tmpdir(), "bowling-sv-reservations-v7.json");
 const DEV_FILE_PATH = path.join(process.cwd(), "src", "data", "reservations.json");
 
 declare global {
-  var __bowlingReservationsCacheV5: StoredReservation[] | undefined;
+  var __bowlingReservationsCacheV7: StoredReservation[] | undefined;
 }
 
 export function getCapacityForTema(tema: string): number {
@@ -102,7 +102,7 @@ async function writeToKv(
 }
 
 async function persistReservationsList(updated: StoredReservation[]): Promise<void> {
-  globalThis.__bowlingReservationsCacheV5 = updated;
+  globalThis.__bowlingReservationsCacheV7 = updated;
 
   const kv = getKvConfig();
   if (kv) {
@@ -129,13 +129,13 @@ export async function readStoredReservations(): Promise<StoredReservation[]> {
   if (kv) {
     const kvData = await readFromKv(kv);
     if (kvData) {
-      globalThis.__bowlingReservationsCacheV5 = kvData;
+      globalThis.__bowlingReservationsCacheV7 = kvData;
       return kvData;
     }
   }
 
-  if (globalThis.__bowlingReservationsCacheV5) {
-    return globalThis.__bowlingReservationsCacheV5;
+  if (globalThis.__bowlingReservationsCacheV7) {
+    return globalThis.__bowlingReservationsCacheV7;
   }
 
   try {
@@ -143,7 +143,7 @@ export async function readStoredReservations(): Promise<StoredReservation[]> {
       const raw = fs.readFileSync(TMP_FILE_PATH, "utf-8");
       const parsed = JSON.parse(raw);
       if (Array.isArray(parsed)) {
-        globalThis.__bowlingReservationsCacheV5 = parsed;
+        globalThis.__bowlingReservationsCacheV7 = parsed;
         return parsed;
       }
     }
@@ -157,7 +157,7 @@ export async function readStoredReservations(): Promise<StoredReservation[]> {
         const raw = fs.readFileSync(DEV_FILE_PATH, "utf-8");
         const parsed = JSON.parse(raw);
         if (Array.isArray(parsed)) {
-          globalThis.__bowlingReservationsCacheV5 = parsed;
+          globalThis.__bowlingReservationsCacheV7 = parsed;
           return parsed;
         }
       }
@@ -167,7 +167,7 @@ export async function readStoredReservations(): Promise<StoredReservation[]> {
   }
 
   const fallback = [...(seedReservations as unknown as StoredReservation[])];
-  globalThis.__bowlingReservationsCacheV5 = fallback;
+  globalThis.__bowlingReservationsCacheV7 = fallback;
   return fallback;
 }
 
