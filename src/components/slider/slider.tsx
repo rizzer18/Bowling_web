@@ -101,8 +101,10 @@ export function Slider({ data, visible, index, slider }: SliderProps) {
             <Image
               src={currentPhoto.path}
               alt={currentPhoto.title || `Foto ${currentIndex + 1}`}
-              width={900}
-              height={650}
+              width={1492}
+              height={1000}
+              quality={95}
+              sizes="(max-width: 768px) 94vw, 1080px"
               className="slider-main-image"
               priority
             />
@@ -128,8 +130,10 @@ export function Slider({ data, visible, index, slider }: SliderProps) {
               <Image
                 src={item.path}
                 alt={`Thumbnail ${i + 1}`}
-                width={70}
-                height={50}
+                width={140}
+                height={100}
+                quality={90}
+                sizes="70px"
                 className="slider-thumb-img"
               />
             </div>

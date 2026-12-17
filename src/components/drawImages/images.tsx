@@ -107,6 +107,7 @@ export function DrowImages() {
       ? data
       : data.filter((item) => item.category === activeCategory);
 
+      
   return (
     <div className="gallery-container">
       {/* Segmented Monochrome Filter Tabs */}
@@ -152,19 +153,28 @@ export function DrowImages() {
           activeCategory === "Vše" ? "is-bento" : ""
         }`}
       >
-        {filteredData.map((e) => (
-          <div
-            key={e.path}
-            onClick={() => openSlider(e.index)}
-            className="gallery-item"
-          >
-            <Image
-              className="building-image"
-              src={e.path}
-              width={640}
-              height={480}
-              alt={e.title}
-            />
+        {filteredData.map((e, idx) => {
+          const isFeaturedBento =
+            activeCategory === "Vše" &&
+            (idx === 0 || idx === filteredData.length - 1);
+          return (
+            <div
+              key={e.path}
+              onClick={() => openSlider(e.index)}
+              className="gallery-item"
+            >
+              <Image
+                className="building-image"
+                src={e.path}
+                fill
+                quality={95}
+                sizes={
+                  isFeaturedBento
+                    ? "(max-width: 640px) 100vw, (max-width: 1024px) 33vw, 50vw"
+                    : "(max-width: 640px) 50vw, (max-width: 1024px) 33vw, 25vw"
+                }
+                alt={e.title}
+              />
 
             <div className="gallery-item-overlay">
               <span className="gallery-badge">{e.category}</span>
@@ -178,7 +188,8 @@ export function DrowImages() {
               </div>
             </div>
           </div>
-        ))}
+          );
+        })}
       </div>
     </div>
   );

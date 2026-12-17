@@ -1,6 +1,6 @@
 import type { Metadata } from "next";
 import { Outfit, Plus_Jakarta_Sans } from "next/font/google";
-import "./globals.css";
+import "./globals.css"; 
 import Script from "next/script";
 
 const outfit = Outfit({
@@ -21,7 +21,7 @@ export const metadata: Metadata = {
     "Bowlingový Club SV – bowlingový klub v Týništi nad Orlicí. Nabízíme možnost zahrát si bowling a ping-pong. Vždy vás rádi uvítáme a poskytneme vám odpovídající služby. Máme také možnost organizovat různé akce.",
   keywords: [
     "bowling",
-    "ping-pong",
+    "ping-pong", 
     "club",
     "Týniště nad Orlicí",
     "Tyniste nad Orlici",
@@ -79,7 +79,7 @@ export default function RootLayout({
 }>) {
   return (
     <html lang="cs" className={`${outfit.variable} ${jakarta.variable}`}>
-      <head>
+       <head>
         <link rel="manifest" href="/manifest.json" />
         <Script
           id="organization-schema"

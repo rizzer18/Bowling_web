@@ -95,6 +95,7 @@ export default function Home() {
               alt="Bowlingový Club SV Logo"
               width={42}
               height={42}
+              quality={95}
             />
             <div className="brand-wordmark">
               <span className="brand-name">Bowlingový Club SV</span>
@@ -170,6 +171,8 @@ export default function Home() {
               <Image
                 src={imgInterior}
                 alt="Bowlingový Club SV Interiér"
+                quality={95}
+                sizes="(max-width: 1024px) 100vw, 50vw"
                 priority
               />
               <div className="why-us-image-overlay-badge">
@@ -344,6 +347,8 @@ export default function Home() {
                   src={imgHall}
                   alt="Prostorné sály"
                   className="highlight-card-img"
+                  quality={95}
+                  sizes="(max-width: 1024px) 100vw, 33vw"
                 />
               </div>
               <div className="highlight-card-body">
@@ -362,6 +367,8 @@ export default function Home() {
                   src={imgKids}
                   alt="Dětský koutek"
                   className="highlight-card-img"
+                  quality={95}
+                  sizes="(max-width: 1024px) 100vw, 33vw"
                 />
               </div>
               <div className="highlight-card-body">
@@ -380,6 +387,8 @@ export default function Home() {
                   src={imgPingPong}
                   alt="Ping pong stoly"
                   className="highlight-card-img"
+                  quality={95}
+                  sizes="(max-width: 1024px) 100vw, 33vw"
                 />
               </div>
               <div className="highlight-card-body">
@@ -447,6 +456,7 @@ export default function Home() {
                 alt="Bowlingový Club SV"
                 width={38}
                 height={38}
+                quality={95}
                 className="footer-logo"
               />
               <div>

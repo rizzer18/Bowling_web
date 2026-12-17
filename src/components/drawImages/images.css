@@ -92,13 +92,13 @@
   height: 100% !important;
   object-fit: cover;
   display: block;
-  filter: saturate(0.84) contrast(1.03);
+  filter: contrast(1.04) saturate(1.04);
   transition: transform 0.65s var(--ease-smooth), filter 0.4s var(--ease-smooth);
 }
 
 .gallery-item:hover .building-image {
   transform: scale(1.04);
-  filter: saturate(0.95) brightness(0.75);
+  filter: contrast(1.04) saturate(1.04) brightness(0.78);
 }
 
 /* Overlay & Badges */
