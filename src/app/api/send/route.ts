@@ -103,13 +103,25 @@ export async function POST(req: Request) {
       !data.souhlas ||
       !data.osob ||
       !data.telefon ||
-      !data.tema ||
-      !data.time ||
-      !Array.isArray(data.slots) ||
-      data.slots.length === 0
+      !data.tema
     ) {
       return NextResponse.json(
-        { message: "Vyplňte prosím všechna povinná pole a vyberte volný čas." },
+        { message: "Vyplňte prosím všechna povinná pole." },
+        { status: 400 }
+      );
+    }
+
+    if (!/^\d{4}-\d{2}-\d{2}$/.test(data.date)) {
+      return NextResponse.json(
+        { message: "Neplatný formát data." },
+        { status: 400 }
+      );
+    }
+
+    const { todayIso } = getPragueNow();
+    if (data.date < todayIso) {
+      return NextResponse.json(
+        { message: "Datum nesmí být v minulosti." },
         { status: 400 }
       );
     }
@@ -117,23 +129,33 @@ export async function POST(req: Request) {
     const requestedLanes =
       data.tema === "Rezervace bowling" && Number(data.lanes) === 2 ? 2 : 1;
 
-    const available = await areSlotsAvailable(
-      data.date,
-      data.tema,
-      data.slots,
-      requestedLanes
-    );
-    if (!available) {
-      return NextResponse.json(
-        {
-          message:
-            requestedLanes === 2
-              ? "Pro vybraný čas již nejsou volné obě dráhy. Zvolte jiný čas nebo 1 dráhu."
-              : "Vybraný čas je již obsazen nebo mimo otevírací dobu.",
-        },
-        { status: 409 }
+    const normalizedSlots = Array.isArray(data.slots)
+      ? [...data.slots].filter(Boolean).sort()
+      : [];
+
+    if (normalizedSlots.length > 0) {
+      const available = await areSlotsAvailable(
+        data.date,
+        data.tema,
+        normalizedSlots,
+        requestedLanes
       );
+      if (!available) {
+        return NextResponse.json(
+          {
+            message:
+              requestedLanes === 2
+                ? "Pro vybraný čas již nejsou volné obě dráhy. Zvolte jiný čas nebo 1 dráhu."
+                : "Vybraný čas je již obsazen nebo mimo otevírací dobu.",
+          },
+          { status: 409 }
+        );
+      }
     }
+
+    const displayTime =
+      (typeof data.time === "string" && data.time.trim()) ||
+      "Čas k upřesnění telefonicky";
 
     const fromAddress = process.env.SMTP_USER || "romanroskanuk74@gmail.com";
     const toAddress = process.env.SMTP_TO || "endzevych@icloud.com";
@@ -145,8 +167,10 @@ export async function POST(req: Request) {
     await transport.sendMail({
       from: fromAddress,
       to: toAddress,
-      subject: `${data.tema}${lanesLabel} – ${data.date} (${data.time})`,
-      text: `${data.tema}${lanesLabel} | ${data.fullname} | ${data.date} ${data.time} | Tel: ${data.telefon}`,
+      subject: `${data.tema}${lanesLabel} – ${data.date}${
+        normalizedSlots.length > 0 ? ` (${displayTime})` : ""
+      }`,
+      text: `${data.tema}${lanesLabel} | ${data.fullname} | ${data.date} | ${displayTime} | Tel: ${data.telefon}`,
       html: `
   <div style="font-family: Arial, sans-serif; color: #111; max-width: 560px; line-height: 1.6;">
     <h2 style="margin-bottom: 16px;">${data.tema}${lanesLabel}</h2>
@@ -161,7 +185,7 @@ export async function POST(req: Request) {
           : ""
       }
       <li><strong>Дата резервації:</strong> ${data.date}</li>
-      <li><strong>Час резервації:</strong> ${data.time}</li>
+      <li><strong>Час резервації:</strong> ${displayTime}</li>
       <li><strong>Погодження GDPR:</strong> ${data.souhlas ? "Так" : "Ні"}</li>
       ${
         data.Poznamka
@@ -177,8 +201,8 @@ export async function POST(req: Request) {
       date: data.date,
       tema: data.tema,
       lanes: requestedLanes,
-      slots: data.slots,
-      time: data.time,
+      slots: normalizedSlots,
+      time: displayTime,
       fullname: data.fullname,
       telefon: data.telefon,
       email: data.email,

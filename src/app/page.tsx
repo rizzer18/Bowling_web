@@ -237,10 +237,10 @@ export default function Home() {
                   </svg>
                 </div>
                 <div className="why-us-card-content">
-                  <h4>Okamžitý přehled volných termínů</h4>
+                  <h4>Rychlá online rezervace</h4>
                   <p>
-                    V online formuláři vidíte dostupné i obsazené časy a dráhu si
-                    zarezervujete během okamžiku.
+                    Termín si pohodlně vyžádáte přes online formulář a my vám jej
+                    obratem potvrdíme telefonicky.
                   </p>
                 </div>
               </div>
@@ -282,7 +282,7 @@ export default function Home() {
 
               <ul className="pricing-perks">
                 <li>Až 8 hráčů na jedné dráze za jednotnou cenu</li>
-                <li>Možnost výběru více navazujících hodin v rezervaci</li>
+                <li>Možnost rezervace na jednu i více hodin</li>
                 <li>Kompletní barové zázemí a občerstvení přímo u drah</li>
               </ul>
             </div>
@@ -303,7 +303,7 @@ export default function Home() {
                   className="pricing-cta-btn"
                   onClick={() => openReservation("Rezervace bowling")}
                 >
-                  <span>Zobrazit volné a obsazené časy</span>
+                  <span>Rezervovat dráhu online</span>
                   <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
                     <path d="M5 12h14M13 5l7 7-7 7" strokeLinecap="round" strokeLinejoin="round" />
                   </svg>
@@ -313,7 +313,7 @@ export default function Home() {
           </div>
 
           <div onClick={() => openReservation("Rezervace bowling")}>
-            <ReserveItem txt="Chcete si rezervovat dráhu na konkrétní hodinu?" />
+            <ReserveItem txt="Chcete si rezervovat bowlingovou dráhu?" />
           </div>
         </section>
 

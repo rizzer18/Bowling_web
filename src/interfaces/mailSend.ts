@@ -5,8 +5,8 @@ export interface MailSend {
   tema: string;
   lanes?: number;
   date: string;
-  time: string;
-  slots: string[];
+  time?: string;
+  slots?: string[];
   osob: number;
   Poznamka: string;
   souhlas: boolean;

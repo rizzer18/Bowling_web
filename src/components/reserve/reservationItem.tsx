@@ -14,7 +14,7 @@ export function ReserveItem(props: { txt: string }) {
         <div className="reservation-item-copy">
           <h3 className="reservation-item-title">{props.txt}</h3>
           <p className="reservation-item-sub">
-            Online výběr volného času nebo okamžitá telefonická domluva
+            Snadná online rezervace nebo okamžitá telefonická domluva
           </p>
         </div>
       </div>

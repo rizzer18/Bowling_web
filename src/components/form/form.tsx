@@ -1,22 +1,11 @@
 "use client";
 import { useEffect, useMemo, useState } from "react";
 import { Formik, Form, Field, ErrorMessage } from "formik";
-import { object, string, boolean, number, array } from "yup";
+import { object, string, boolean, number } from "yup";
 import "./form.css";
 import axios from "axios";
 import { MailSend } from "@/interfaces/mailSend";
 import Link from "next/link";
-
-interface SlotItem {
-  start: string;
-  end: string;
-  label: string;
-  status: "available" | "occupied" | "closed" | "past";
-  capacity?: number;
-  bookedCount?: number;
-  remaining?: number;
-  bookedIds?: string[];
-}
 
 interface DayQuickOption {
   iso: string;
@@ -26,26 +15,6 @@ interface DayQuickOption {
 }
 
 const CZECH_DAYS_SHORT = ["Ne", "Po", "Út", "St", "Čt", "Pá", "So"];
-const CZECH_DAYS_FULL = [
-  "Neděle",
-  "Pondělí",
-  "Úterý",
-  "Středa",
-  "Čtvrtek",
-  "Pátek",
-  "Sobota",
-];
-
-const DEFAULT_SLOT_STARTS = [
-  "15:00",
-  "16:00",
-  "17:00",
-  "18:00",
-  "19:00",
-  "20:00",
-  "21:00",
-  "22:00",
-];
 
 function toLocalIsoDate(d: Date): string {
   const year = d.getFullYear();
@@ -59,35 +28,6 @@ function getSavedValue(key: string, fallback: string): string {
   return localStorage.getItem(key) || fallback;
 }
 
-function formatSlotsRange(slots: string[]): string {
-  if (!slots.length) return "";
-  const sorted = [...slots].sort();
-  const hours = sorted.map((s) => parseInt(s.split(":")[0], 10));
-
-  const ranges: string[] = [];
-  let rangeStart = hours[0];
-  let prev = hours[0];
-
-  for (let i = 1; i < hours.length; i++) {
-    if (hours[i] === prev + 1) {
-      prev = hours[i];
-    } else {
-      ranges.push(
-        `${String(rangeStart).padStart(2, "0")}:00 – ${String(prev + 1).padStart(2, "0")}:00`
-      );
-      rangeStart = hours[i];
-      prev = hours[i];
-    }
-  }
-  ranges.push(
-    `${String(rangeStart).padStart(2, "0")}:00 – ${String(prev + 1).padStart(2, "0")}:00`
-  );
-
-  const count = sorted.length;
-  const unit = count === 1 ? "1 hodina" : count >= 2 && count <= 4 ? `${count} hodiny` : `${count} hodin`;
-  return `${ranges.join(", ")} (${unit})`;
-}
-
 const RESERVATION_TYPES = [
   {
     value: "Rezervace bowling",
@@ -98,11 +38,6 @@ const RESERVATION_TYPES = [
     value: "Rezervace stolu",
     title: "Stůl & Prostory",
     meta: "Oslavy, akce · až 50 osob",
-  },
-  {
-    value: "Rezervace ping-pong",
-    title: "Stolní tenis",
-    meta: "2 stoly k dispozici",
   },
 ];
 
@@ -128,13 +63,10 @@ export function Forma(props: {
     return list;
   }, []);
 
-  const [slotsData, setSlotsData] = useState<SlotItem[]>([]);
-  const [openingHoursLabel, setOpeningHoursLabel] = useState<string>("15:00 – 21:00");
-  const [loadingSlots, setLoadingSlots] = useState<boolean>(false);
   const [submitStatus, setSubmitStatus] = useState<{
     type: "idle" | "success" | "error";
     message?: string;
-    summary?: { tema: string; date: string; time: string };
+    summary?: { tema: string; date: string };
   }>({ type: "idle" });
 
   const validation = object().shape({
@@ -152,9 +84,6 @@ export function Forma(props: {
         if (!val) return false;
         return val >= todayIso;
       }),
-    slots: array()
-      .of(string().required())
-      .min(1, "Vyberte alespoň jeden volný časový blok"),
     souhlas: boolean().oneOf([true], "Potvrďte souhlas se zpracováním údajů"),
     osob: number()
       .typeError("Zadejte počet osob")
@@ -173,18 +102,6 @@ export function Forma(props: {
       }
     });
   }
-
-  const savedSlots = useMemo<string[]>(() => {
-    if (typeof window === "undefined") return [];
-    try {
-      const raw = localStorage.getItem("slots");
-      if (!raw) return [];
-      const parsed = JSON.parse(raw);
-      return Array.isArray(parsed) ? parsed : [];
-    } catch {
-      return [];
-    }
-  }, []);
 
   useEffect(() => {
     const handleEsc = (e: KeyboardEvent) => {
@@ -228,7 +145,7 @@ export function Forma(props: {
             <span className="form-eyebrow">ŽÁDOST ODESLÁNA</span>
             <h2 className="form-modal-title">Rezervace byla přijata</h2>
             <p className="form-modal-subtitle">
-              Brzy se vám ozveme telefonicky pro finální potvrzení vašeho termínu.
+              Brzy se vám ozveme telefonicky pro finální potvrzení termínu a času.
             </p>
 
             <div className="form-success-summary">
@@ -239,10 +156,6 @@ export function Forma(props: {
               <div className="summary-row">
                 <span>Datum</span>
                 <strong>{submitStatus.summary.date}</strong>
-              </div>
-              <div className="summary-row">
-                <span>Rezervovaný čas</span>
-                <strong>{submitStatus.summary.time}</strong>
               </div>
             </div>
 
@@ -259,7 +172,7 @@ export function Forma(props: {
             <div className="form-modal-header">
               <span className="form-eyebrow">ONLINE REZERVACE</span>
               <h2 className="form-modal-title" id="reservation-modal-title">
-                Vyberte termín a čas
+                Vyberte termín
               </h2>
               <p className="form-modal-subtitle">
                 Rezervace je platná po našem telefonickém potvrzení
@@ -271,15 +184,19 @@ export function Forma(props: {
                 fullname: getSavedValue("fullname", ""),
                 email: getSavedValue("email", ""),
                 telefon: getSavedValue("telefon", "+420 "),
-                tema:
-                  props.initialTema ||
-                  getSavedValue("tema", "Rezervace bowling"),
+                tema: (() => {
+                  const candidate =
+                    props.initialTema ||
+                    getSavedValue("tema", "Rezervace bowling");
+                  return RESERVATION_TYPES.some((t) => t.value === candidate)
+                    ? candidate
+                    : "Rezervace bowling";
+                })(),
                 lanes:
                   parseInt(getSavedValue("lanes", "1"), 10) === 2 ? 2 : 1,
                 date: getSavedValue("date", todayIso) >= todayIso
                   ? getSavedValue("date", todayIso)
                   : todayIso,
-                slots: savedSlots,
                 osob: parseInt(getSavedValue("osob", "2"), 10) || 2,
                 Poznamka: getSavedValue("Poznamka", ""),
                 souhlas: false,
@@ -287,7 +204,6 @@ export function Forma(props: {
               validationSchema={validation}
               onSubmit={async (values, { setSubmitting }) => {
                 setSubmitStatus({ type: "idle" });
-                const formattedTime = formatSlotsRange(values.slots);
                 const activeLanes =
                   values.tema === "Rezervace bowling" ? values.lanes : 1;
                 const payload: MailSend = {
@@ -297,8 +213,8 @@ export function Forma(props: {
                   tema: values.tema,
                   lanes: activeLanes,
                   date: values.date,
-                  time: formattedTime,
-                  slots: [...values.slots].sort(),
+                  time: "Čas k upřesnění telefonicky",
+                  slots: [],
                   osob: values.osob,
                   Poznamka: values.Poznamka,
                   souhlas: values.souhlas,
@@ -312,19 +228,6 @@ export function Forma(props: {
                   if (response.status === 200) {
                     if (typeof window !== "undefined") {
                       try {
-                        const existingRaw =
-                          localStorage.getItem("bowling_client_bookings_v2") || "[]";
-                        const existing = JSON.parse(existingRaw);
-                        const updatedBookings = [
-                          ...(Array.isArray(existing) ? existing : []),
-                          {
-                            id: response.data?.reservationId || `local-${Date.now()}`,
-                            date: values.date,
-                            tema: values.tema,
-                            lanes: activeLanes,
-                            slots: payload.slots,
-                          },
-                        ];
                         [
                           "fullname",
                           "email",
@@ -338,10 +241,6 @@ export function Forma(props: {
                           "souhlas",
                         ].forEach((key) => localStorage.removeItem(key));
                         localStorage.removeItem("bowling_client_bookings_v1");
-                        localStorage.setItem(
-                          "bowling_client_bookings_v2",
-                          JSON.stringify(updatedBookings)
-                        );
                       } catch {
                         // Ignore localStorage quota/parse issues
                       }
@@ -355,7 +254,6 @@ export function Forma(props: {
                             : RESERVATION_TYPES.find((t) => t.value === values.tema)
                                 ?.title || values.tema,
                         date: values.date.split("-").reverse().join(". "),
-                        time: formattedTime,
                       },
                     });
                   } else {
@@ -382,12 +280,6 @@ export function Forma(props: {
                   setFieldValue={setFieldValue}
                   todayIso={todayIso}
                   quickDays={quickDays}
-                  slotsData={slotsData}
-                  setSlotsData={setSlotsData}
-                  openingHoursLabel={openingHoursLabel}
-                  setOpeningHoursLabel={setOpeningHoursLabel}
-                  loadingSlots={loadingSlots}
-                  setLoadingSlots={setLoadingSlots}
                   submitError={submitStatus.type === "error" ? submitStatus.message : undefined}
                   onSaveDraft={() => saveDraftToStorage(values)}
                 />
@@ -408,7 +300,6 @@ function ReservationFormFields(props: {
     tema: string;
     lanes: number;
     date: string;
-    slots: string[];
     osob: number;
     Poznamka: string;
     souhlas: boolean;
@@ -417,12 +308,6 @@ function ReservationFormFields(props: {
   setFieldValue: (field: string, value: unknown, shouldValidate?: boolean) => void;
   todayIso: string;
   quickDays: DayQuickOption[];
-  slotsData: SlotItem[];
-  setSlotsData: (items: SlotItem[]) => void;
-  openingHoursLabel: string;
-  setOpeningHoursLabel: (val: string) => void;
-  loadingSlots: boolean;
-  setLoadingSlots: (val: boolean) => void;
   submitError?: string;
   onSaveDraft: () => void;
 }) {
@@ -432,170 +317,9 @@ function ReservationFormFields(props: {
     setFieldValue,
     todayIso,
     quickDays,
-    slotsData,
-    setSlotsData,
-    openingHoursLabel,
-    setOpeningHoursLabel,
-    loadingSlots,
-    setLoadingSlots,
     submitError,
     onSaveDraft,
   } = props;
-
-  useEffect(() => {
-    let active = true;
-    async function loadAvailability() {
-      if (!values.date) return;
-      setLoadingSlots(true);
-      try {
-        const res = await axios.get("/api/send", {
-          params: { date: values.date, tema: values.tema },
-        });
-        if (!active) return;
-
-        const now = new Date();
-        const currentHour = now.getHours();
-        const isSelectedToday = values.date === todayIso;
-
-        let localBookings: {
-          id?: string;
-          date?: string;
-          tema?: string;
-          lanes?: number;
-          slots?: string[];
-        }[] = [];
-        if (typeof window !== "undefined") {
-          try {
-            const localRaw =
-              localStorage.getItem("bowling_client_bookings_v2") || "[]";
-            const parsed = JSON.parse(localRaw);
-            if (Array.isArray(parsed)) {
-              localBookings = parsed;
-            }
-          } catch {
-            // Ignore parse error
-          }
-        }
-
-        const computedSlots: SlotItem[] = (res.data.slots || []).map(
-          (item: SlotItem) => {
-            const startHour = parseInt(item.start.split(":")[0], 10);
-            const serverIds = new Set(item.bookedIds || []);
-            const cap = item.capacity ?? (values.tema === "Rezervace bowling" ? 2 : 1);
-
-            // Count only local bookings not yet present in server response (e.g. cold start fallback)
-            let extraLocalUsed = 0;
-            for (const b of localBookings) {
-              if (
-                b.date === values.date &&
-                b.tema === values.tema &&
-                Array.isArray(b.slots) &&
-                b.slots.includes(item.start) &&
-                (!b.id || !serverIds.has(b.id))
-              ) {
-                extraLocalUsed += Math.max(1, b.lanes || 1);
-              }
-            }
-
-            const baseRemaining = item.remaining ?? (item.status === "available" ? cap : 0);
-            const effectiveRemaining = Math.max(0, baseRemaining - extraLocalUsed);
-
-            if (item.status === "available" && effectiveRemaining <= 0) {
-              return { ...item, remaining: 0, status: "occupied" as const };
-            }
-            if (
-              item.status === "available" &&
-              isSelectedToday &&
-              startHour <= currentHour
-            ) {
-              return { ...item, remaining: effectiveRemaining, status: "past" as const };
-            }
-            return { ...item, remaining: effectiveRemaining };
-          }
-        );
-
-        setSlotsData(computedSlots);
-        setOpeningHoursLabel(res.data.openingHours || "15:00 – 21:00");
-
-        // Keep only selected slots that have enough remaining lanes/units
-        const requiredUnits =
-          values.tema === "Rezervace bowling" ? values.lanes : 1;
-        const availableSet = new Set(
-          computedSlots
-            .filter(
-              (s) =>
-                s.status === "available" && (s.remaining ?? 2) >= requiredUnits
-            )
-            .map((s) => s.start)
-        );
-        const filteredSelected = values.slots.filter((s) => availableSet.has(s));
-        if (filteredSelected.length !== values.slots.length) {
-          setFieldValue("slots", filteredSelected, false);
-        }
-      } catch {
-        if (!active) return;
-        const fallback: SlotItem[] = DEFAULT_SLOT_STARTS.map((start) => {
-          const h = parseInt(start.split(":")[0], 10);
-          const end = `${String(h + 1).padStart(2, "0")}:00`;
-          return {
-            start,
-            end,
-            label: `${start} – ${end}`,
-            status: "available",
-          };
-        });
-        setSlotsData(fallback);
-      } finally {
-        if (active) setLoadingSlots(false);
-      }
-    }
-
-    loadAvailability();
-    return () => {
-      active = false;
-    };
-  }, [values.date, values.tema]);
-
-  const selectedDayDisplay = useMemo(() => {
-    const [y, m, d] = values.date.split("-").map(Number);
-    if (!y || !m || !d) return "";
-    const dt = new Date(y, m - 1, d);
-    return `${CZECH_DAYS_FULL[dt.getDay()]} ${d}. ${m}. ${y}`;
-  }, [values.date]);
-
-  const toggleSlot = (start: string) => {
-    const exists = values.slots.includes(start);
-    const next = exists
-      ? values.slots.filter((s) => s !== start)
-      : [...values.slots, start].sort();
-    setFieldValue("slots", next, true);
-  };
-
-  // Re-validate selected slots if user switches from 1 lane to 2 lanes
-  useEffect(() => {
-    if (!slotsData.length || !values.slots.length) return;
-    const requiredUnits =
-      values.tema === "Rezervace bowling" ? values.lanes : 1;
-    const validSet = new Set(
-      slotsData
-        .filter(
-          (s) => s.status === "available" && (s.remaining ?? 2) >= requiredUnits
-        )
-        .map((s) => s.start)
-    );
-    const filtered = values.slots.filter((s) => validSet.has(s));
-    if (filtered.length !== values.slots.length) {
-      setFieldValue("slots", filtered, false);
-    }
-  }, [values.lanes, values.tema, slotsData]);
-
-  const formattedSelection = formatSlotsRange(values.slots);
-  const activeBowlingLanes =
-    values.tema === "Rezervace bowling" ? values.lanes : 1;
-  const estimatedPrice =
-    values.tema === "Rezervace bowling"
-      ? values.slots.length * 300 * activeBowlingLanes
-      : null;
 
   return (
     <Form className="reservation-form">
@@ -680,129 +404,9 @@ function ReservationFormFields(props: {
         <ErrorMessage className="form-error" name="date" component="div" />
       </div>
 
-      {/* 3. Interactive Time Availability Grid */}
+      {/* 3. Contact Details */}
       <div className="form-section-block">
-        <div className="slots-header-bar">
-          <div>
-            <span className="form-section-label">3. Dostupnost času</span>
-            <p className="slots-day-caption">
-              {selectedDayDisplay} · Otevřeno {openingHoursLabel}
-            </p>
-          </div>
-
-          <div className="slots-legend" aria-label="Vysvětlivky dostupnosti">
-            <span className="legend-item">
-              <span className="legend-dot available"></span>Volné
-            </span>
-            <span className="legend-item">
-              <span className="legend-dot selected"></span>Vybráno
-            </span>
-            <span className="legend-item">
-              <span className="legend-dot occupied"></span>Obsazeno
-            </span>
-          </div>
-        </div>
-
-        <div className={`slots-grid ${loadingSlots ? "is-loading" : ""}`}>
-          {(slotsData.length > 0
-            ? slotsData
-            : DEFAULT_SLOT_STARTS.map((start): SlotItem => {
-                const h = parseInt(start.split(":")[0], 10);
-                return {
-                  start,
-                  end: `${String(h + 1).padStart(2, "0")}:00`,
-                  label: `${start} – ${String(h + 1).padStart(2, "0")}:00`,
-                  status: "available",
-                  remaining: 2,
-                };
-              })
-          ).map((slot) => {
-            const isSelected = values.slots.includes(slot.start);
-            const rem = slot.remaining ?? 2;
-            const requiredUnits =
-              values.tema === "Rezervace bowling" ? values.lanes : 1;
-            const insufficientLanes =
-              slot.status === "available" && rem < requiredUnits;
-            const isAvailable = slot.status === "available" && !insufficientLanes;
-
-            let availableLabel = "Volné";
-            if (values.tema === "Rezervace bowling") {
-              availableLabel =
-                values.lanes === 2
-                  ? "Volné obě dráhy"
-                  : rem === 1
-                  ? "Volná 1 dráha"
-                  : "Volné · 2 dráhy";
-            } else if (values.tema === "Rezervace ping-pong") {
-              availableLabel = rem === 1 ? "Volný 1 stůl" : "Volné · 2 stoly";
-            }
-
-            const statusText = isSelected
-              ? values.tema === "Rezervace bowling" && values.lanes === 2
-                ? "Vybráno · 2 dráhy"
-                : "Vybráno"
-              : insufficientLanes
-              ? "Jen 1 volná"
-              : slot.status === "available"
-              ? availableLabel
-              : slot.status === "occupied"
-              ? "Obsazeno"
-              : slot.status === "past"
-              ? "Uplynulo"
-              : "Zavřeno";
-
-            const effectiveStatusClass = insufficientLanes
-              ? "occupied"
-              : slot.status;
-
-            return (
-              <button
-                key={slot.start}
-                type="button"
-                disabled={!isAvailable}
-                onClick={() => toggleSlot(slot.start)}
-                className={`slot-tile status-${effectiveStatusClass} ${
-                  isSelected ? "is-selected" : ""
-                }`}
-              >
-                <span className="slot-time">{slot.label}</span>
-                <span className="slot-status">{statusText}</span>
-              </button>
-            );
-          })}
-        </div>
-
-        {values.slots.length > 0 ? (
-          <div className="selection-summary-bar">
-            <div className="selection-summary-main">
-              <span className="summary-label">Vybraný čas:</span>
-              <strong className="summary-value">
-                {formattedSelection}
-                {values.tema === "Rezervace bowling"
-                  ? values.lanes === 2
-                    ? " · 2 dráhy"
-                    : " · 1 dráha"
-                  : ""}
-              </strong>
-            </div>
-            {estimatedPrice !== null && (
-              <div className="selection-summary-price">
-                Orientační cena: <strong>{estimatedPrice} Kč</strong>
-              </div>
-            )}
-          </div>
-        ) : (
-          <p className="slots-hint">
-            Kliknutím vyberte jednu nebo více volných hodin.
-          </p>
-        )}
-
-        <ErrorMessage className="form-error" name="slots" component="div" />
-      </div>
-
-      {/* 4. Contact Details */}
-      <div className="form-section-block">
-        <label className="form-section-label">4. Kontaktní údaje</label>
+        <label className="form-section-label">3. Kontaktní údaje</label>
         <div className="form-grid">
           <div className="form-field-group">
             <label className="form-label" htmlFor="fullname">
